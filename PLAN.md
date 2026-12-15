@@ -1,0 +1,144 @@
+# Capturas (nombre provisorio): hoja de ruta
+
+> Estado: **Fase 0 hecha** (base local, sin publicar) · Creado: 2026-12-15
+> Organizador de capturas de pantalla para Android. Detecta cada captura nueva, la lee (OCR), la clasifica sola y permite buscarla por el texto que contiene y por la app de origen. Además, las capturas temporales se van a la papelera solas, detecta duplicados y ofrece acciones rápidas (guardar el link, crear un evento, mandar a Obsidian). Todo local: nada sale del teléfono.
+
+Niveles de pensamiento (esfuerzo sugerido para Claude):
+🟢 mecánico (bajo) · 🟡 decisiones locales (medio) · 🟠 diseño con consecuencias (alto) · 🔴 difícil de revertir (máximo + modo plan)
+
+## Decisiones tomadas
+
+| Tema | Decisión |
+| --- | --- |
+| Plataforma | Android nativo: Kotlin, Jetpack Compose y Material 3 (Expressive). Mismo catálogo de versiones que Pizarra. |
+| Dispositivo objetivo | S24 Ultra (One UI). minSdk 31 (Android 12, lo pide `MANAGE_MEDIA`), target y compile 36. |
+| Privacidad | **Sin permiso `INTERNET`** si se puede (ver 🔬 en la Fase 3). Modelos de ML Kit incluidos en el APK, no descargados. Así "nada sale del teléfono" se puede comprobar, no solo prometer. |
+| Categorías | **Solo etiquetas** dentro de la app. Los archivos no se mueven y la Galería no cambia. Hay una acción opcional "Mover a álbum" que se usa a mano. |
+| Temporales | Al vencer van a la **papelera del sistema** (`createTrashRequest`), donde se pueden recuperar durante 30 días. Con el acceso especial "Gestión de multimedia" (`MANAGE_MEDIA`) no se pide confirmación cada vez. Sin ese acceso, se agrupan en un solo diálogo diario. |
+| Enlaces | Se agregan a una **nota de enlaces en Obsidian** (p. ej. `Enlaces.md`), escribiendo directo en la carpeta de la bóveda con SAF, igual que Pizarra. |
+| Obsidian | La app pide la carpeta de la bóveda una vez. Las notas nuevas copian la imagen a la carpeta de adjuntos y llevan el texto OCR, etiquetas y tu nota. Cubre también la idea "Captura + anotación → Obsidian". |
+| Modelo | Igual que Bookloft: repo público GPL-3.0 (cuenta KbzonZito), APK firmado en GitHub Releases por tags, gratis + Pro/propinas, Play más adelante. |
+| Firma | La misma clave de Bookloft: `~/.config/biblioteca/release.p12`, alias `biblioteca`, contraseña en `signing.env`. Se reutiliza `setup-signing.sh` con el repo nuevo. |
+| appId | `dev.martinvergara.capturas`, fijo aunque cambie el nombre visible. |
+| Idiomas | Inglés (por defecto) y español. Idioma por app (Android 13+) y selector en Ajustes. El OCR y los extractores funcionan en ambos idiomas. |
+| Tema | Claro, oscuro y "seguir al sistema". Color dinámico (Material You) o un color semilla a elección. |
+| Pruebas | Emuladores del Mac ("Telefono" y "Tablet") con capturas de prueba cargadas por `adb`, luego APK local en el S24. Commits locales → tú confirmas → push/release. |
+
+## Cómo funciona
+
+```
+Captura nueva en DCIM/Screenshots
+   │  (WorkManager con disparador de content URI + ContentObserver con la app abierta)
+   ▼
+Índice ── nombre One UI → app de origen + fecha ── Room
+   │
+   ▼  cola de análisis (WorkManager)
+OCR (ML Kit Text Recognition v2, Latin, incluido)
+Entidades (links, fechas, direcciones, montos, teléfonos)
+Etiquetas de imagen (ML Kit Image Labeling, incluido)
+Hash perceptual (dHash 64 bits)
+   │
+   ▼
+Motor de reglas → categoría + confianza ── FTS4 para buscar
+   │
+   ▼
+Notificación con acciones rápidas: Guardar link · Crear evento · Obsidian · Temporal · Mantener
+```
+
+### Claves técnicas
+
+1. **Detección sin servicio permanente.** Un `ContentObserver` solo vive mientras el proceso está vivo, así que la base es WorkManager con `addContentUriTrigger(MediaStore.Images.Media.EXTERNAL_CONTENT_URI)`. Ese disparador es de un solo uso y se vuelve a encolar cada vez. Al abrir la app se reconcilia con `MediaStore.getGeneration()` para traer solo lo que cambió (incluidos borrados hechos desde la Galería). No hace falta notificación fija.
+2. **Qué es una captura.** `RELATIVE_PATH` contiene `Screenshots` (`DCIM/Screenshots` en Samsung, `Pictures/Screenshots` en Pixel). Las grabaciones de pantalla quedan fuera. Opcional: carpetas extra elegidas por ti.
+3. **App de origen.** One UI nombra el archivo `Screenshot_20261215_194600_WhatsApp.jpg`, y el último trozo es el **nombre visible** de la app, en el idioma del teléfono. Se normaliza con un mapa de alias ("Samsung Internet" / "Internet", "Mensajes" / "Messages") y se intenta resolver al paquete instalado para mostrar su ícono. Si no hay sufijo, la app queda como "Desconocida".
+4. **OCR.** Se usa ML Kit Text Recognition v2, modelo Latin **incluido** (funciona sin Play Services y sin red, y cubre español e inglés). Se guardan bloques y líneas con sus cajas, para resaltar en la imagen dónde apareció lo buscado y poder seleccionar y copiar texto sobre la captura.
+5. **Búsqueda.** Room `@Fts4` con tokenizador `unicode61 remove_diacritics=2`, así "direccion" encuentra "dirección". Busca en el texto OCR, tu nota, la app y la categoría. Filtros en chips: categoría, app, rango de fechas, temporal/mantenida y "tiene link/fecha".
+6. **Clasificación con reglas, no con magia.** El etiquetado base de ML Kit da etiquetas genéricas (unas 400) y no distingue un recibo de un chat. La categoría sale de combinar señales:
+   - **app de origen** (WhatsApp/Telegram → Chat, Maps → Dirección, GitHub/Termux → Código)
+   - **entidades** (montos + "total/IVA/boleta" → Recibo; dirección → Dirección)
+   - **forma del texto** (densidad de símbolos `{}();=`, indentación, palabras clave → Código)
+   - **poco texto + etiquetas de imagen** → Meme/Foto
+
+   Cada regla suma puntos y gana la categoría con más confianza. Si corriges una categoría, la app propone crear una regla ("siempre que venga de X → Y"). Puedes crear categorías y reglas propias.
+7. **Duplicados.** Los exactos se detectan por tamaño + hash del contenido. Los casi duplicados, por dHash con distancia de Hamming ≤ 6, comparando solo dentro de una ventana de tiempo y de la misma app, para que sea rápido. En cada grupo se sugiere quedarse con la mejor (mayor resolución o la más nueva) y mandar el resto a la papelera en lote.
+8. **Papelera y permisos de escritura.** Se usan `createTrashRequest`/`createDeleteRequest`/`createWriteRequest`. Con `MANAGE_MEDIA` (acceso especial que tú activas en Ajustes del sistema) no aparece el diálogo del sistema. Sin él, todo se agrupa en una sola confirmación.
+9. **Backlog inicial.** La primera vez se indexan todas las capturas existentes (pueden ser miles). Va en WorkManager con progreso visible, en lotes, priorizando las más nuevas. Lo pesado (OCR del historial) puede esperar a "cargando + pantalla apagada" si lo eliges.
+
+### Permisos
+
+| Permiso | Para qué | Si se niega |
+| --- | --- | --- |
+| `READ_MEDIA_IMAGES` (≤ 32: `READ_EXTERNAL_STORAGE`) | Leer las capturas | La app no sirve. Pantalla que explica por qué. Con el "acceso parcial" de Android 14 se avisa que solo ve las elegidas. |
+| `POST_NOTIFICATIONS` | Acciones rápidas al tomar una captura | Las acciones siguen disponibles dentro de la app. |
+| `MANAGE_MEDIA` (acceso especial) | Papelera sin diálogo para temporales y duplicados | Un diálogo diario para confirmar en lote. |
+| SAF (carpeta de la bóveda) | Obsidian: enlaces y notas | Las acciones de Obsidian se ocultan. |
+
+Crear eventos no necesita permiso, porque se usa el intent `CalendarContract` `ACTION_INSERT` que abre tu calendario con el evento ya rellenado.
+
+## Arquitectura
+
+```
+app/
+  ui/          Compose: inicio, búsqueda, detalle, categorías, duplicados, ajustes, tema, i18n
+  media/       MediaStore: escaneo, generación, detección, papelera/escritura, miniaturas
+  index/       Room: capturas, texto OCR (FTS4), entidades, categorías, reglas, hashes
+  analysis/    OCR, entidades, etiquetas, dHash, motor de reglas, cola de trabajo
+  actions/     enlaces, calendario, mapas, compartir, Obsidian (SAF)
+  work/        WorkManager: disparador de capturas, backlog, limpieza diaria de temporales
+```
+
+## Diseño (tus preferencias)
+
+- **Una mano.** La búsqueda va abajo (barra de búsqueda inferior, M3 `SearchBar` acoplada abajo) y la navegación también, con barra inferior: Inicio · Categorías · Temporales · Ajustes. En el detalle, las acciones van en una barra inferior y "más" en una hoja inferior. Arriba solo va el título.
+- **Inicio.** Cuadrícula de miniaturas agrupada por día, con un chip de categoría y el ícono de la app en cada miniatura. Arriba de la cuadrícula hay una fila de "Recién llegadas" sin revisar, que se aceptan o corrigen con un deslizamiento.
+- **Detalle.** Captura a pantalla completa con zoom. Un toque muestra u oculta el texto reconocido encima, que se puede seleccionar. Los resultados de búsqueda quedan resaltados en la imagen.
+- **Selección múltiple.** Mantener pulsado y arrastrar selecciona varias. La barra inferior pasa a mostrar acciones de lote: categoría, temporal, mantener, papelera, compartir.
+- **Animaciones con sentido.** Transición compartida miniatura → detalle, la barra inferior se transforma al entrar en selección, resortes en hojas, "atrás predictivo", y las miniaturas se encogen hacia la papelera al borrar. También hay una vibración sutil al marcar "Mantener".
+- **Personalizable.** Tema y color, densidad de la cuadrícula (2–5 columnas, con pellizco), orden y visibilidad de las pestañas, días por defecto de "temporal" por categoría, mano dominante (lado del botón principal) y qué acciones aparecen en la notificación.
+
+## Fases
+
+| Fase | Contenido | Nivel | Estado |
+| --- | --- | --- | --- |
+| 0 | **Base**: proyecto Gradle (Kotlin, Compose, M3, catálogo de versiones de Pizarra), tema claro/oscuro/sistema + color dinámico, i18n EN/ES, navegación con barra inferior (pantallas vacías), firma con la clave de Bookloft, repo en GitHub, CI (tests + APK firmado + release por tags), scripts `apk` / `release`, CHANGELOG ES/EN, licencia | 🟡 | Hecha (local) |
+| 1 | **Índice y detección**: permisos y pantalla de bienvenida, escaneo de carpetas de capturas, lector del nombre One UI (app + fecha) con tests, esquema Room (pensado para crecer: OCR, entidades, reglas), disparador WorkManager + reconciliación por generación, cuadrícula por día, detalle con zoom, compartir y papelera manual | 🔴 | Próxima |
+| 2 | **OCR y búsqueda**: cola de análisis con prioridades, ML Kit Text Recognition incluido, backlog con progreso, FTS4 sin tildes, barra de búsqueda inferior con filtros, resaltado en la imagen, seleccionar/copiar texto | 🟠 | |
+| 3 | **Entidades y clasificación**: links, fechas (ES/EN, "mañana a las 5", "15 dic"), direcciones, montos, teléfonos; etiquetas de imagen; motor de reglas con categorías base (Recibo, Código, Chat, Dirección, Meme, Web, Evento, Documento, Otro); corregir → crear regla; categorías y reglas propias; pestaña Categorías | 🟠 | |
+| 4 | **Temporales y limpieza**: marcar temporal/mantener (a mano y por categoría), trabajo diario que manda vencidas a la papelera, flujo de `MANAGE_MEDIA`, aviso previo opcional ("mañana se van 12"), duplicados y casi duplicados con dHash, pantalla de grupos con "quedarse con la mejor", resumen de espacio liberado | 🔴 | |
+| 5 | **Acciones rápidas y Obsidian**: elegir bóveda (SAF), carpetas y plantilla de nota configurables, "Guardar link" → `Enlaces.md` (fecha, app, link a la captura), "Mandar a Obsidian" con nota e imagen en adjuntos, crear evento, abrir dirección en mapas, llamar/copiar; notificación al tomar la captura con las acciones según lo detectado; recibir imágenes por "Compartir" | 🟠 | |
+| 6 | **Pulido y personalización**: una mano y mano dominante, densidad, animaciones, atrás predictivo, vibración, estados vacíos, primera apertura guiada, accesibilidad (TalkBack, contraste, tamaños de toque), rendimiento con 10 000+ capturas | 🟡 | |
+| 7 | **Extras**: widget "recién llegadas", mosaico de Ajustes rápidos "la próxima captura es temporal", clasificador opcional con Gemini Nano (ML Kit GenAI) si el S24 lo soporta, exportar/importar el índice (respaldo), estadísticas (apps que más capturas, espacio) | 🟡 | |
+| 8 | **Pro y propinas**: como Bookloft (Ko-fi en la versión de GitHub, Play Billing después); definir qué es Pro | 🟠 | Más adelante |
+| 9 | **Publicación en Play**: declarar el uso de `READ_MEDIA_IMAGES` (organizador de fotos es un caso de uso aceptado), ficha de privacidad "sin recopilación de datos" | 🟡 | Más adelante |
+
+Cada fase termina con un APK de prueba instalable y una entrada en el CHANGELOG. Las fases 1 y 4 se hacen en modo plan: la 1 fija el esquema de datos y la 4 borra archivos tuyos.
+
+### 🔬 Por verificar al llegar a cada fase
+
+- **Fase 1**: formato exacto del nombre de archivo en tu One UI actual (con capturas tuyas reales), qué pasa con apps de nombre largo o con guiones bajos, y si la captura con desplazamiento genera uno o varios archivos.
+- **Fase 1**: que el disparador de content URI de WorkManager llegue con la app cerrada en One UI (Samsung es agresivo con el ahorro de batería). Plan B: pedir excluir de la optimización de batería.
+- **Fase 3**: ML Kit Entity Extraction **descarga** su modelo la primera vez, lo que choca con no tener `INTERNET`. Alternativas: el `TextClassifier` del sistema (ya está en el teléfono, sin descarga; hay que medir su calidad en Samsung) o extractores propios (`Patterns.WEB_URL`, teléfonos, montos y un analizador de fechas ES/EN). Se decide midiendo con tus capturas.
+- **Fase 4**: que `createTrashRequest` con `MANAGE_MEDIA` se salte el diálogo en One UI y que lo enviado aparezca en la papelera de la Galería de Samsung.
+- **Fase 7**: si las APIs de Gemini Nano (ML Kit GenAI) están disponibles en el S24 Ultra.
+
+## Riesgos
+
+| Riesgo | Mitigación |
+| --- | --- |
+| La clasificación por reglas se equivoca seguido | Corregir es un deslizamiento y cada corrección puede volverse regla; confianza visible; "Otro" antes que adivinar mal |
+| Borrar algo que querías | Siempre a la papelera (30 días), nunca borrado definitivo automático; "Mantener" gana a cualquier regla; aviso previo opcional |
+| One UI cambia el formato del nombre | Lector con tests y patrón tolerante; si falla, app "Desconocida" sin romper nada |
+| Batería y calor al indexar miles de capturas | Lotes, prioridad a lo nuevo, opción "solo cargando", WorkManager con restricciones |
+| Tamaño del APK por los modelos incluidos | Solo el modelo Latin de OCR y el de etiquetas base (unos 10 MB en total); APK por ABI si hace falta |
+| La Galería y la app se desincronizan | Reconciliación por `getGeneration()` al abrir y en cada disparo; las capturas borradas fuera se quitan del índice |
+| Acceso parcial a fotos (Android 14) | Detectarlo y explicar cómo dar acceso completo |
+
+## Pendiente de decidir
+
+- **Nombre** (en inglés). Propuestas, por verificar en Play e INAPI:
+  - **Shotkeeper**: guarda lo que importa y suelta el resto.
+  - **Snapsift**: "cernir" las capturas; calza con clasificar y limpiar.
+  - **Glean**: recoger lo útil de cada captura (texto, links, fechas).
+- **Días por defecto de "temporal"** y qué categorías nacen temporales (propuesta: Meme y Web 7 días; Recibo, Dirección y Código nunca).
+- **"Mantener" = favorito de la Galería**: si marcar "Mantener" debe poner también el corazón en la Galería de Samsung (`createFavoriteRequest`).
+- **Plantilla y carpetas de Obsidian** (en la Fase 5): ruta de `Enlaces.md`, carpeta de notas y de adjuntos, frontmatter.
+- **Qué es Pro** (Fase 8).

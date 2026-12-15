@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_home">Inicio</string>
+    <string name="tab_categories">Categorías</string>
+    <string name="tab_temporary">Temporales</string>
+    <string name="tab_settings">Ajustes</string>
+    <string name="coming_soon">Muy pronto</string>
+
+    <string name="home_title">Capturas</string>
+    <string name="home_empty_title">Aquí aparecerán tus capturas</string>
+    <string name="home_empty_body">Cada captura nueva se lee, se clasifica y se puede buscar por el texto que tiene. Todo queda en tu teléfono.</string>
+    <string name="home_empty_next">El acceso a tus capturas llega en la próxima versión.</string>
+    <string name="search_hint">Busca el texto de tus capturas</string>
+
+    <string name="categories_title">Categorías</string>
+    <string name="categories_body">Las capturas se clasifican solas. Puedes corregir una categoría y convertirla en regla.</string>
+    <string name="category_receipt">Recibos</string>
+    <string name="category_code">Código</string>
+    <string name="category_chat">Chats</string>
+    <string name="category_place">Lugares</string>
+    <string name="category_meme">Memes</string>
+    <string name="category_web">Web</string>
+    <string name="category_event">Eventos</string>
+    <string name="category_document">Documentos</string>
+    <string name="category_other">Otras</string>
+
+    <string name="temporary_title">Temporales</string>
+    <string name="temporary_empty_title">Nada por irse</string>
+    <string name="temporary_empty_body">Marca una captura como temporal y se irá a la papelera del sistema en unos días, salvo que la mantengas. Durante 30 días puedes recuperarla desde la papelera.</string>
+
+    <string name="settings">Ajustes</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="settings_dynamic_color">Colores del fondo</string>
+    <string name="settings_dynamic_color_summary">Usa los colores de tu fondo de pantalla</string>
+    <string name="settings_accent">Color de acento</string>
+    <string name="settings_language">Idioma</string>
+    <string name="language_system">Sistema</string>
+    <string name="settings_haptics">Vibración</string>
+    <string name="settings_haptics_summary">Una respuesta sutil al tocar pestañas y opciones</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="settings_version">Versión %1$s</string>
+    <string name="settings_privacy">Funciona sin conexión: la app no tiene acceso a internet</string>
+    <string name="settings_source">Código abierto bajo GPL-3.0</string>
+</resources>
