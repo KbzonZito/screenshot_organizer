@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
 }
 
 val appVersion = providers.gradleProperty("appVersion").get()
@@ -51,6 +52,8 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             resValue("string", "app_name", "Capturas")
+            // ML Kit trae ~23 MB de librerías nativas por arquitectura: solo teléfonos de 64 bits (2019+)
+            ndk { abiFilters += "arm64-v8a" }
         }
     }
 
@@ -68,6 +71,11 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+}
+
+ksp {
+    // Exported schemas: every Room migration is checked against them
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -89,6 +97,15 @@ dependencies {
     implementation(libs.compose.icons.extended)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.material.kolor)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    implementation(libs.work.runtime)
+    implementation(libs.coil.compose)
+    implementation(libs.mlkit.text)
+    implementation(libs.mlkit.labels)
+    implementation(libs.coroutines.play)
+    implementation(libs.documentfile)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
 }

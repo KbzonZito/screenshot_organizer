@@ -1,0 +1,150 @@
+package dev.martinvergara.capturas.index
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Fts4
+import androidx.room.FtsOptions
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+/** Where a screenshot is in the analysis queue. */
+object Analysis {
+    const val PENDING = 0
+    const val DONE = 1
+    const val FAILED = 2
+}
+
+/** What happens to a screenshot over time. */
+object Keep {
+    const val NONE = 0
+    /** Goes to the system trash at [Screenshot.expiresAt] unless kept. */
+    const val TEMPORARY = 1
+    /** Never goes to the trash on its own; wins over every rule. */
+    const val KEPT = 2
+}
+
+/**
+ * One screenshot of the device, keyed by its MediaStore id. Media fields come from MediaStore and
+ * are refreshed on every sync; the rest is ours (analysis and what the user decided) and survives it.
+ */
+@Entity(
+    tableName = "screenshots",
+    indices = [
+        Index("dateTaken"), Index("category"), Index("sourceApp"), Index("analysisState"),
+        Index("keepState"), Index("dHash"),
+    ],
+)
+data class Screenshot(
+    @PrimaryKey val id: Long,
+    val displayName: String,
+    val relativePath: String,
+    val dateTaken: Long,
+    val size: Long,
+    val width: Int,
+    val height: Int,
+    val mimeType: String,
+    val generation: Long,
+    /** Visible name of the app the screenshot was taken in, from the One UI file name. */
+    val sourceApp: String? = null,
+    val sourcePackage: String? = null,
+    val analysisState: Int = Analysis.PENDING,
+    val text: String = "",
+    /** OCR lines with their boxes, as JSON (see [OcrLine]). */
+    val lines: String = "",
+    /** Image labels (English, from ML Kit), space separated. */
+    val labels: String = "",
+    val dHash: Long? = null,
+    /** [dev.martinvergara.capturas.model.CategoryKey] value; null until classified. */
+    val category: String? = null,
+    val categoryConfidence: Float = 0f,
+    val categoryManual: Boolean = false,
+    val hasLink: Boolean = false,
+    val hasDate: Boolean = false,
+    val hasPlace: Boolean = false,
+    val keepState: Int = Keep.NONE,
+    val expiresAt: Long? = null,
+    val note: String = "",
+    /** Seen in "Just in": accepted or corrected by the user. */
+    val reviewed: Boolean = false,
+    val indexedAt: Long = System.currentTimeMillis(),
+)
+
+/** MediaStore part of [Screenshot], for refreshing a row without touching the user's data. */
+data class MediaFields(
+    val id: Long,
+    val displayName: String,
+    val relativePath: String,
+    val dateTaken: Long,
+    val size: Long,
+    val width: Int,
+    val height: Int,
+    val mimeType: String,
+    val generation: Long,
+    val sourceApp: String?,
+    val sourcePackage: String?,
+)
+
+/** Searchable text of each screenshot, kept in sync with [Screenshot] by Room's triggers. */
+@Fts4(
+    contentEntity = Screenshot::class,
+    tokenizer = FtsOptions.TOKENIZER_UNICODE61,
+    tokenizerArgs = ["remove_diacritics=2"],
+)
+@Entity(tableName = "screenshots_fts")
+data class ScreenshotFts(
+    val text: String,
+    val note: String,
+    val sourceApp: String?,
+    val labels: String,
+    val displayName: String,
+)
+
+/** Something found in the text: a link, date, place, amount, phone or email. */
+@Entity(
+    tableName = "found",
+    foreignKeys = [ForeignKey(Screenshot::class, ["id"], ["screenshotId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("screenshotId"), Index("type")],
+)
+data class Found(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val screenshotId: Long,
+    /** [dev.martinvergara.capturas.analysis.FoundType] name. */
+    val type: String,
+    /** Normalized value: full URL, E.164-ish phone, ISO amount, address text. */
+    val value: String,
+    /** Text as it appears in the screenshot. */
+    val display: String,
+    /** For dates: epoch millis of the start. */
+    val at: Long? = null,
+    /** For dates: no time given. */
+    val allDay: Boolean = false,
+)
+
+@Entity(tableName = "custom_categories")
+data class CustomCategory(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    /** [dev.martinvergara.capturas.model.CategoryIcon] name. */
+    val icon: String,
+)
+
+/** Per-category preferences, for base and custom categories alike. */
+@Entity(tableName = "category_prefs")
+data class CategoryPrefs(
+    @PrimaryKey val category: String,
+    /** New screenshots of this category become temporary for this many days; null = never. */
+    val temporaryDays: Int?,
+)
+
+/** "Whenever [field] contains [value], the category is [category]". Created by the user or from a correction. */
+@Entity(tableName = "rules")
+data class Rule(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** "app" or "text". */
+    val field: String,
+    val value: String,
+    val category: String,
+    @ColumnInfo(defaultValue = "1") val enabled: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis(),
+)

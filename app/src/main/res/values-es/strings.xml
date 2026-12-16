@@ -4,12 +4,10 @@
     <string name="tab_categories">Categorías</string>
     <string name="tab_temporary">Temporales</string>
     <string name="tab_settings">Ajustes</string>
-    <string name="coming_soon">Muy pronto</string>
 
     <string name="home_title">Capturas</string>
     <string name="home_empty_title">Aquí aparecerán tus capturas</string>
     <string name="home_empty_body">Cada captura nueva se lee, se clasifica y se puede buscar por el texto que tiene. Todo queda en tu teléfono.</string>
-    <string name="home_empty_next">El acceso a tus capturas llega en la próxima versión.</string>
     <string name="search_hint">Busca el texto de tus capturas</string>
 
     <string name="categories_title">Categorías</string>
@@ -45,4 +43,243 @@
     <string name="settings_version">Versión %1$s</string>
     <string name="settings_privacy">Funciona sin conexión: la app no tiene acceso a internet</string>
     <string name="settings_source">Código abierto bajo GPL-3.0</string>
+
+    <!-- Comunes -->
+    <string name="back">Atrás</string>
+    <string name="clear">Borrar</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Eliminar</string>
+    <string name="review">Revisar</string>
+    <string name="never">Nunca</string>
+    <string name="today">Hoy</string>
+    <string name="yesterday">Ayer</string>
+
+    <!-- Selección y acciones -->
+    <string name="action_share">Compartir</string>
+    <string name="action_clear_selection">Quitar selección</string>
+    <string name="action_category">Categoría</string>
+    <string name="action_temporary">Temporal</string>
+    <string name="action_keep">Mantener</string>
+    <string name="action_trash">Papelera</string>
+    <string name="action_more">Más</string>
+    <string name="action_text">Texto</string>
+
+    <!-- Categorías -->
+    <string name="pick_category">Elige una categoría</string>
+    <string name="new_category">Nueva categoría</string>
+    <string name="edit_category">Editar categoría</string>
+    <string name="delete_category">Eliminar categoría</string>
+    <string name="delete_category_title">¿Eliminar «%1$s»?</string>
+    <string name="delete_category_body">Sus capturas siguen en tu teléfono y se vuelven a ordenar solas. Se eliminan sus reglas.</string>
+    <string name="category_name">Nombre</string>
+    <string name="category_temporary">Las capturas nuevas aquí son temporales por</string>
+    <string name="no_category">Sin categoría</string>
+    <string name="rules">Reglas</string>
+    <string name="rules_body">Cuando una captura coincide, va a esa categoría. Las reglas más nuevas ganan.</string>
+    <string name="rules_none">Aún no hay reglas</string>
+    <string name="rules_none_body">Corrige la categoría de una captura y te ofreceré una regla, o crea una aquí.</string>
+    <string name="rule_new">Nueva regla</string>
+    <string name="rule_app">De %1$s</string>
+    <string name="rule_text">El texto contiene «%1$s»</string>
+    <string name="rule_field_app">App</string>
+    <string name="rule_field_text">Texto</string>
+    <string name="rule_question">¿Poner siempre las capturas de %1$s en %2$s?</string>
+    <string name="rule_create">Crear regla</string>
+
+    <!-- Detalle -->
+    <string name="unknown_app">App desconocida</string>
+    <string name="text_title">Texto de la captura</string>
+    <string name="copy_all">Copiar todo</string>
+    <string name="text_pending">Leyendo esta captura…</string>
+    <string name="text_none">No se encontró texto</string>
+    <string name="note">Nota</string>
+    <string name="note_hint">Agrega una nota, también se puede buscar</string>
+    <string name="open_in_gallery">Abrir en Galería</string>
+    <string name="save_links">Guardar enlaces en Obsidian</string>
+
+    <!-- Obsidian -->
+    <string name="obsidian_note">Nota para Obsidian</string>
+    <string name="send_to_obsidian">Enviar a Obsidian</string>
+    <string name="obsidian_connect_hint">Elige tu bóveda de Obsidian en Ajustes para enviar capturas y enlaces.</string>
+    <string name="obsidian_sent">Enviado a Obsidian</string>
+    <string name="obsidian_failed">No se pudo escribir en la bóveda. Vuelve a elegirla en Ajustes.</string>
+    <string name="obsidian_note_title">Captura %1$s</string>
+    <string name="obsidian_tag">captura</string>
+    <string name="obsidian_links_heading">Enlaces</string>
+    <string name="obsidian_text_heading">Texto</string>
+    <string name="default_links_note">Enlaces.md</string>
+    <string name="default_notes_folder">Capturas</string>
+    <string name="default_attachments_folder">Capturas/adjuntos</string>
+    <string name="obsidian_pick">Elegir bóveda</string>
+    <string name="obsidian_change">Cambiar bóveda</string>
+    <string name="obsidian_pick_summary">La carpeta de tu bóveda de Obsidian</string>
+    <string name="obsidian_links_note">Nota de enlaces</string>
+    <string name="obsidian_notes_folder">Carpeta de notas</string>
+    <string name="obsidian_attachments">Carpeta de adjuntos</string>
+    <string name="obsidian_disconnect">Desconectar bóveda</string>
+    <string name="share_label">Enviar a Obsidian</string>
+
+    <!-- Búsqueda -->
+    <string name="search_start">Escribe palabras que recuerdes o elige un filtro</string>
+    <string name="search_nothing">No se encontró nada</string>
+    <string name="search_nothing_body">Prueba con menos palabras o quita un filtro.</string>
+    <string name="filter_temporary">Temporales</string>
+    <string name="filter_kept">Mantenidas</string>
+    <string name="filter_link">Con enlace</string>
+    <string name="filter_date">Con fecha</string>
+    <string name="filter_place">Con dirección</string>
+
+    <!-- Duplicados -->
+    <string name="duplicates_title">Duplicados</string>
+    <string name="duplicates_body">Las copias marcadas van a la papelera. La mejor copia de cada grupo se queda.</string>
+    <string name="duplicates_none">Sin duplicados</string>
+    <string name="duplicates_none_body">Aquí aparecerán las capturas idénticas o casi idénticas.</string>
+    <string name="duplicates_exact">Idénticas</string>
+    <string name="duplicates_near">Casi idénticas</string>
+    <string name="duplicates_goes">Se va</string>
+    <string name="duplicates_stays">Se queda</string>
+    <string name="duplicates_free">Libera %1$s</string>
+
+    <!-- Temporales -->
+    <string name="move_to_trash">Mover a la papelera</string>
+    <string name="expired">Vencida</string>
+    <string name="expired_body">Van a la papelera del sistema, donde puedes restaurarlas durante 30 días.</string>
+    <string name="expires_today">Hoy</string>
+    <string name="temporary_list_hint">Las capturas temporales van a la papelera a los %1$d días, salvo que las mantengas.</string>
+    <string name="expired_notification">Toca para moverlas a la papelera</string>
+    <string name="expiring_notification">Mantén las que aún necesites</string>
+
+    <!-- Notificaciones -->
+    <string name="channel_new">Capturas nuevas</string>
+    <string name="channel_new_description">Un resumen con acciones rápidas tras cada captura</string>
+    <string name="channel_cleanup">Capturas temporales</string>
+    <string name="channel_cleanup_description">Avisos antes de que las temporales vayan a la papelera</string>
+    <string name="notification_new_title">Captura nueva</string>
+    <string name="notification_is_temporary">Temporal: irá sola a la papelera</string>
+    <string name="notification_save_link">Guardar enlace</string>
+    <string name="notification_event">Crear evento</string>
+    <string name="notification_obsidian">Obsidian</string>
+
+    <!-- Bienvenida -->
+    <string name="welcome_title">Tus capturas, en orden</string>
+    <string name="welcome_body">Para hacer su trabajo, la app necesita ver tus capturas.</string>
+    <string name="welcome_search">Encuentra cualquier captura por el texto que tiene</string>
+    <string name="welcome_sort">Ordenadas en recibos, código, chats, lugares y más</string>
+    <string name="welcome_temporary">Las temporales se limpian solas</string>
+    <string name="welcome_private">Todo se queda en tu teléfono, sin acceso a internet</string>
+    <string name="welcome_grant">Permitir acceso</string>
+    <string name="welcome_denied">Sin acceso a las fotos la app no puede ver tus capturas. Permítelo en los ajustes de la app.</string>
+    <string name="welcome_partial">Permitiste solo algunas fotos. Elige «Permitir todo» para que también vea las capturas nuevas.</string>
+    <string name="welcome_open_settings">Abrir ajustes</string>
+
+    <!-- Ajustes -->
+    <string name="settings_layout">Disposición</string>
+    <string name="settings_hand">Mano</string>
+    <string name="settings_hand_summary">Atrás y los botones principales van a este lado</string>
+    <string name="hand_right">Derecha</string>
+    <string name="hand_left">Izquierda</string>
+    <string name="settings_columns">Columnas: %1$d</string>
+    <string name="settings_columns_hint">También puedes pellizcar la cuadrícula</string>
+    <string name="settings_screenshots">Capturas</string>
+    <string name="settings_notify">Avisar de capturas nuevas</string>
+    <string name="settings_notify_summary">Con acciones rápidas para enlaces, fechas y Obsidian</string>
+    <string name="settings_charging">Leer capturas antiguas solo mientras carga</string>
+    <string name="settings_charging_summary">Las nuevas se leen siempre al momento</string>
+    <string name="settings_manage_media">Gestión de multimedia</string>
+    <string name="settings_manage_media_on">Permitido: las temporales van a la papelera sin preguntar</string>
+    <string name="settings_manage_media_off">Permítelo para que la papelera no pregunte cada vez</string>
+    <string name="settings_temporary">Temporales y limpieza</string>
+    <string name="settings_temporary_days">Las capturas temporales duran</string>
+    <string name="settings_warn">Avisar el día antes</string>
+    <string name="settings_warn_summary">Un recordatorio antes de que vayan a la papelera</string>
+    <string name="settings_obsidian">Obsidian</string>
+    <string name="settings_more">Más</string>
+    <string name="stats_title">Estadísticas</string>
+    <string name="stats_summary">Cuántas, cuánto espacio, de qué apps</string>
+    <string name="stats_apps">Por app</string>
+    <string name="stats_categories">Por categoría</string>
+    <string name="backup_export">Exportar respaldo</string>
+    <string name="backup_import">Importar respaldo</string>
+    <string name="backup_summary">Tus categorías, reglas, notas y capturas mantenidas</string>
+    <string name="backup_failed">No se pudo leer ni escribir el respaldo</string>
+    <string name="support">Apoyar la app</string>
+    <string name="support_summary">Invítame un café en Ko-fi</string>
+
+    <!-- Extras -->
+    <string name="tile_label">Próxima temporal</string>
+    <string name="tile_off">Desactivado</string>
+    <string name="widget_title">Capturas recientes</string>
+    <string name="widget_description">Tus últimas capturas, a un toque</string>
+
+    <plurals name="screenshot_count">
+        <item quantity="one">%1$d captura</item>
+        <item quantity="many">%1$d capturas</item>
+        <item quantity="other">%1$d capturas</item>
+    </plurals>
+    <plurals name="reading_progress">
+        <item quantity="one">Leyendo %1$d captura…</item>
+        <item quantity="many">Leyendo %1$d capturas…</item>
+        <item quantity="other">Leyendo %1$d capturas…</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="one">%1$d seleccionada</item>
+        <item quantity="many">%1$d seleccionadas</item>
+        <item quantity="other">%1$d seleccionadas</item>
+    </plurals>
+    <plurals name="results">
+        <item quantity="one">%1$d resultado</item>
+        <item quantity="many">%1$d resultados</item>
+        <item quantity="other">%1$d resultados</item>
+    </plurals>
+    <plurals name="links_saved">
+        <item quantity="one">%1$d enlace guardado</item>
+        <item quantity="many">%1$d enlaces guardados</item>
+        <item quantity="other">%1$d enlaces guardados</item>
+    </plurals>
+    <plurals name="links_found">
+        <item quantity="one">%1$d enlace</item>
+        <item quantity="many">%1$d enlaces</item>
+        <item quantity="other">%1$d enlaces</item>
+    </plurals>
+    <plurals name="trash_n">
+        <item quantity="one">Papelera %1$d · %2$s</item>
+        <item quantity="many">Papelera %1$d · %2$s</item>
+        <item quantity="other">Papelera %1$d · %2$s</item>
+    </plurals>
+    <plurals name="expired_count">
+        <item quantity="one">Venció %1$d captura temporal</item>
+        <item quantity="many">Vencieron %1$d capturas temporales</item>
+        <item quantity="other">Vencieron %1$d capturas temporales</item>
+    </plurals>
+    <plurals name="expiring_tomorrow">
+        <item quantity="one">%1$d captura va mañana a la papelera</item>
+        <item quantity="many">%1$d capturas van mañana a la papelera</item>
+        <item quantity="other">%1$d capturas van mañana a la papelera</item>
+    </plurals>
+    <plurals name="duplicate_groups">
+        <item quantity="one">%1$d grupo de duplicados</item>
+        <item quantity="many">%1$d grupos de duplicados</item>
+        <item quantity="other">%1$d grupos de duplicados</item>
+    </plurals>
+    <plurals name="expires_in_days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="backup_exported">
+        <item quantity="one">Respaldo guardado con %1$d captura</item>
+        <item quantity="many">Respaldo guardado con %1$d capturas</item>
+        <item quantity="other">Respaldo guardado con %1$d capturas</item>
+    </plurals>
+    <plurals name="backup_imported">
+        <item quantity="one">%1$d captura restaurada</item>
+        <item quantity="many">%1$d capturas restauradas</item>
+        <item quantity="other">%1$d capturas restauradas</item>
+    </plurals>
 </resources>

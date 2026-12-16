@@ -4,3 +4,9 @@
 
 - Base de la app: pestañas abajo (Inicio, Categorías, Temporales, Ajustes), búsqueda abajo, tema claro, oscuro o del sistema, colores del fondo de pantalla o un color a elección, inglés y español, y vibración que se puede apagar.
 - La app no tiene permiso de internet: nada sale del teléfono.
+- Detecta cada captura nueva y la lee en el teléfono (texto y etiquetas), con la app de origen sacada del nombre del archivo.
+- Búsqueda por el texto de las capturas, sin importar tildes, con filtros por categoría, app, temporales, enlaces, fechas y direcciones; resalta las palabras en la imagen.
+- Clasificación automática en recibos, código, chats, lugares, memes, web, eventos y documentos; categorías y reglas propias, y al corregir una categoría ofrece crear una regla.
+- Capturas temporales que van solas a la papelera del sistema tras los días elegidos (también por categoría), con aviso el día antes, y detección de duplicados y casi duplicados.
+- Acciones rápidas en la notificación y en el detalle: guardar enlaces en una nota de Obsidian, mandar la captura a Obsidian con una nota, crear un evento, abrir direcciones, llamar o copiar.
+- Extras: mosaico de Ajustes rápidos "la próxima es temporal", widget de capturas recientes, estadísticas, respaldo para exportar e importar, "Compartir → Obsidian" desde cualquier app y mano dominante para los botones de abajo.

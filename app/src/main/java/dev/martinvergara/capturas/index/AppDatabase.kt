@@ -1,0 +1,24 @@
+package dev.martinvergara.capturas.index
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+
+@Database(
+    entities = [Screenshot::class, ScreenshotFts::class, Found::class, CustomCategory::class, CategoryPrefs::class, Rule::class],
+    version = 1,
+    exportSchema = true,
+)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun screenshots(): ScreenshotDao
+    abstract fun categories(): CategoryDao
+
+    companion object {
+        fun create(context: Context): AppDatabase =
+            Room.databaseBuilder(context, AppDatabase::class.java, "index.db")
+                // Schema changes from here on need a migration: the index holds user decisions
+                // (categories, notes, kept/temporary) that cannot be rebuilt from MediaStore.
+                .build()
+    }
+}

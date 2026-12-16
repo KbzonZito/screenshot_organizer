@@ -11,4 +11,12 @@
         <item name="windowSplashScreenIconBackgroundColor">@color/brand</item>
         <item name="postSplashScreenTheme">@style/Theme.Capturas</item>
     </style>
+
+    <!-- "Compartir con": solo la hoja inferior sobre la app de origen -->
+    <style name="Theme.Capturas.Translucent" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

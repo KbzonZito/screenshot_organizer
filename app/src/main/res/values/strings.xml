@@ -5,13 +5,11 @@
     <string name="tab_categories">Categories</string>
     <string name="tab_temporary">Temporary</string>
     <string name="tab_settings">Settings</string>
-    <string name="coming_soon">Coming soon</string>
 
     <!-- Home -->
     <string name="home_title">Screenshots</string>
     <string name="home_empty_title">Your screenshots will show up here</string>
     <string name="home_empty_body">Each new screenshot is read, sorted and made searchable by the text inside it. Everything stays on your phone.</string>
-    <string name="home_empty_next">Access to your screenshots arrives in the next version.</string>
     <string name="search_hint">Search the text in your screenshots</string>
 
     <!-- Categories -->
@@ -50,4 +48,229 @@
     <string name="settings_version">Version %1$s</string>
     <string name="settings_privacy">Works offline: the app has no internet access</string>
     <string name="settings_source">Open source under GPL-3.0</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="clear">Clear</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="review">Review</string>
+    <string name="never">Never</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+
+    <!-- Selection and actions -->
+    <string name="action_share">Share</string>
+    <string name="action_clear_selection">Clear selection</string>
+    <string name="action_category">Category</string>
+    <string name="action_temporary">Temporary</string>
+    <string name="action_keep">Keep</string>
+    <string name="action_trash">Trash</string>
+    <string name="action_more">More</string>
+    <string name="action_text">Text</string>
+
+    <!-- Categories -->
+    <string name="pick_category">Pick a category</string>
+    <string name="new_category">New category</string>
+    <string name="edit_category">Edit category</string>
+    <string name="delete_category">Delete category</string>
+    <string name="delete_category_title">Delete “%1$s”?</string>
+    <string name="delete_category_body">Its screenshots stay on your phone and get sorted again on their own. Rules for it are removed.</string>
+    <string name="category_name">Name</string>
+    <string name="category_temporary">New screenshots here are temporary for</string>
+    <string name="no_category">No category</string>
+    <string name="rules">Rules</string>
+    <string name="rules_body">Whenever a screenshot matches, it goes to that category. Newer rules win.</string>
+    <string name="rules_none">No rules yet</string>
+    <string name="rules_none_body">Fix a screenshot’s category and you’ll be offered a rule, or add one here.</string>
+    <string name="rule_new">New rule</string>
+    <string name="rule_app">From %1$s</string>
+    <string name="rule_text">Text contains “%1$s”</string>
+    <string name="rule_field_app">App</string>
+    <string name="rule_field_text">Text</string>
+    <string name="rule_question">Always put screenshots from %1$s in %2$s?</string>
+    <string name="rule_create">Make rule</string>
+
+    <!-- Detail -->
+    <string name="unknown_app">Unknown app</string>
+    <string name="text_title">Text in the screenshot</string>
+    <string name="copy_all">Copy all</string>
+    <string name="text_pending">Still reading this screenshot…</string>
+    <string name="text_none">No text found</string>
+    <string name="note">Note</string>
+    <string name="note_hint">Add a note, it’s searchable too</string>
+    <string name="open_in_gallery">Open in Gallery</string>
+    <string name="save_links">Save links to Obsidian</string>
+
+    <!-- Obsidian -->
+    <string name="obsidian_note">Note for Obsidian</string>
+    <string name="send_to_obsidian">Send to Obsidian</string>
+    <string name="obsidian_connect_hint">Pick your Obsidian vault in Settings to send screenshots and links there.</string>
+    <string name="obsidian_sent">Sent to Obsidian</string>
+    <string name="obsidian_failed">Couldn’t write to the vault. Pick it again in Settings.</string>
+    <string name="obsidian_note_title">Screenshot %1$s</string>
+    <string name="obsidian_tag">screenshot</string>
+    <string name="obsidian_links_heading">Links</string>
+    <string name="obsidian_text_heading">Text</string>
+    <string name="default_links_note">Links.md</string>
+    <string name="default_notes_folder">Screenshots</string>
+    <string name="default_attachments_folder">Screenshots/attachments</string>
+    <string name="obsidian_pick">Pick vault</string>
+    <string name="obsidian_change">Change vault</string>
+    <string name="obsidian_pick_summary">The folder of your Obsidian vault</string>
+    <string name="obsidian_links_note">Links note</string>
+    <string name="obsidian_notes_folder">Notes folder</string>
+    <string name="obsidian_attachments">Attachments folder</string>
+    <string name="obsidian_disconnect">Disconnect vault</string>
+    <string name="share_label">Send to Obsidian</string>
+
+    <!-- Search -->
+    <string name="search_start">Type words you remember, or pick a filter</string>
+    <string name="search_nothing">Nothing found</string>
+    <string name="search_nothing_body">Try fewer words or remove a filter.</string>
+    <string name="filter_temporary">Temporary</string>
+    <string name="filter_kept">Kept</string>
+    <string name="filter_link">With link</string>
+    <string name="filter_date">With date</string>
+    <string name="filter_place">With address</string>
+
+    <!-- Duplicates -->
+    <string name="duplicates_title">Duplicates</string>
+    <string name="duplicates_body">Marked copies go to the trash. The best copy of each group stays.</string>
+    <string name="duplicates_none">No duplicates</string>
+    <string name="duplicates_none_body">Identical or nearly identical screenshots will show up here.</string>
+    <string name="duplicates_exact">Identical</string>
+    <string name="duplicates_near">Nearly identical</string>
+    <string name="duplicates_goes">Goes</string>
+    <string name="duplicates_stays">Stays</string>
+    <string name="duplicates_free">Frees %1$s</string>
+
+    <!-- Temporary -->
+    <string name="move_to_trash">Move to trash</string>
+    <string name="expired">Expired</string>
+    <string name="expired_body">They go to the system trash, where you can restore them for 30 days.</string>
+    <string name="expires_today">Today</string>
+    <string name="temporary_list_hint">Temporary screenshots go to the trash after %1$d days unless you keep them.</string>
+    <string name="expired_notification">Tap to move them to the trash</string>
+    <string name="expiring_notification">Keep any you still need</string>
+
+    <!-- Notifications -->
+    <string name="channel_new">New screenshots</string>
+    <string name="channel_new_description">A summary with quick actions after each screenshot</string>
+    <string name="channel_cleanup">Temporary screenshots</string>
+    <string name="channel_cleanup_description">Reminders before temporary screenshots go to the trash</string>
+    <string name="notification_new_title">New screenshot</string>
+    <string name="notification_is_temporary">Temporary: goes to the trash on its own</string>
+    <string name="notification_save_link">Save link</string>
+    <string name="notification_event">Add event</string>
+    <string name="notification_obsidian">Obsidian</string>
+
+    <!-- Welcome -->
+    <string name="welcome_title">Your screenshots, sorted</string>
+    <string name="welcome_body">To do its job, the app needs to see your screenshots.</string>
+    <string name="welcome_search">Find any screenshot by the text inside it</string>
+    <string name="welcome_sort">Sorted into receipts, code, chats, places and more</string>
+    <string name="welcome_temporary">Temporary ones clean themselves up</string>
+    <string name="welcome_private">Everything stays on your phone, with no internet access</string>
+    <string name="welcome_grant">Allow access</string>
+    <string name="welcome_denied">Without access to photos the app can’t see your screenshots. Allow it in the app’s settings.</string>
+    <string name="welcome_partial">You allowed only some photos. Choose “Allow all” so new screenshots are seen too.</string>
+    <string name="welcome_open_settings">Open settings</string>
+
+    <!-- Settings -->
+    <string name="settings_layout">Layout</string>
+    <string name="settings_hand">Hand</string>
+    <string name="settings_hand_summary">Back and main buttons go on this side</string>
+    <string name="hand_right">Right</string>
+    <string name="hand_left">Left</string>
+    <string name="settings_columns">Columns: %1$d</string>
+    <string name="settings_columns_hint">You can also pinch the grid</string>
+    <string name="settings_screenshots">Screenshots</string>
+    <string name="settings_notify">Notify new screenshots</string>
+    <string name="settings_notify_summary">With quick actions for links, dates and Obsidian</string>
+    <string name="settings_charging">Read old screenshots only while charging</string>
+    <string name="settings_charging_summary">New ones are always read right away</string>
+    <string name="settings_manage_media">Media management</string>
+    <string name="settings_manage_media_on">Allowed: temporary screenshots go to the trash without asking</string>
+    <string name="settings_manage_media_off">Allow it so the trash doesn’t ask every time</string>
+    <string name="settings_temporary">Temporary and cleanup</string>
+    <string name="settings_temporary_days">Temporary screenshots last</string>
+    <string name="settings_warn">Warn the day before</string>
+    <string name="settings_warn_summary">A reminder before they go to the trash</string>
+    <string name="settings_obsidian">Obsidian</string>
+    <string name="settings_more">More</string>
+    <string name="stats_title">Statistics</string>
+    <string name="stats_summary">How many, how much space, from which apps</string>
+    <string name="stats_apps">By app</string>
+    <string name="stats_categories">By category</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_import">Import backup</string>
+    <string name="backup_summary">Your categories, rules, notes and kept screenshots</string>
+    <string name="backup_failed">Couldn’t read or write the backup</string>
+    <string name="support">Support the app</string>
+    <string name="support_summary">Buy me a coffee on Ko-fi</string>
+
+    <!-- Extras -->
+    <string name="tile_label">Next is temporary</string>
+    <string name="tile_off">Off</string>
+    <string name="widget_title">Recent screenshots</string>
+    <string name="widget_description">Your latest screenshots, one tap away</string>
+
+    <plurals name="screenshot_count">
+        <item quantity="one">%1$d screenshot</item>
+        <item quantity="other">%1$d screenshots</item>
+    </plurals>
+    <plurals name="reading_progress">
+        <item quantity="one">Reading %1$d screenshot…</item>
+        <item quantity="other">Reading %1$d screenshots…</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="results">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <plurals name="links_saved">
+        <item quantity="one">%1$d link saved</item>
+        <item quantity="other">%1$d links saved</item>
+    </plurals>
+    <plurals name="links_found">
+        <item quantity="one">%1$d link</item>
+        <item quantity="other">%1$d links</item>
+    </plurals>
+    <plurals name="trash_n">
+        <item quantity="one">Trash %1$d · %2$s</item>
+        <item quantity="other">Trash %1$d · %2$s</item>
+    </plurals>
+    <plurals name="expired_count">
+        <item quantity="one">%1$d temporary screenshot expired</item>
+        <item quantity="other">%1$d temporary screenshots expired</item>
+    </plurals>
+    <plurals name="expiring_tomorrow">
+        <item quantity="one">%1$d screenshot goes to the trash tomorrow</item>
+        <item quantity="other">%1$d screenshots go to the trash tomorrow</item>
+    </plurals>
+    <plurals name="duplicate_groups">
+        <item quantity="one">%1$d group of duplicates</item>
+        <item quantity="other">%1$d groups of duplicates</item>
+    </plurals>
+    <plurals name="expires_in_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="backup_exported">
+        <item quantity="one">Backup saved with %1$d screenshot</item>
+        <item quantity="other">Backup saved with %1$d screenshots</item>
+    </plurals>
+    <plurals name="backup_imported">
+        <item quantity="one">%1$d screenshot restored</item>
+        <item quantity="other">%1$d screenshots restored</item>
+    </plurals>
 </resources>

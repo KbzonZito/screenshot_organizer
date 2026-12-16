@@ -1,5 +1,45 @@
 package dev.martinvergara.capturas.ui.settings
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.FilterNone
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.automirrored.outlined.Rule
+import androidx.compose.material.icons.outlined.Upload
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.martinvergara.capturas.actions.Backup
+import dev.martinvergara.capturas.actions.Obsidian
+import dev.martinvergara.capturas.settings.Hand
+import dev.martinvergara.capturas.ui.DuplicatesRoute
+import dev.martinvergara.capturas.ui.Navigator
+import dev.martinvergara.capturas.ui.RulesRoute
+import dev.martinvergara.capturas.ui.StatsRoute
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -53,11 +93,43 @@ import dev.martinvergara.capturas.settings.ThemeMode
 import dev.martinvergara.capturas.ui.components.TabPage
 import dev.martinvergara.capturas.ui.components.rememberTick
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
+fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     val settings = LocalAppSettings.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     val tick = rememberTick()
     val update: ((AppSettings) -> AppSettings) -> Unit = { tick(); onUpdate(it) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    // "Media management": checked again whenever the user comes back from system settings
+    var canManage by remember { mutableStateOf(MediaStore.canManageMedia(context)) }
+    LifecycleResumeEffect(Unit) {
+        canManage = MediaStore.canManageMedia(context)
+        onPauseOrDispose {}
+    }
+    val vaultPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            context.contentResolver.takePersistableUriPermission(
+                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+            onUpdate { it.copy(vaultUri = uri.toString()) }
+        }
+    }
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            message = runCatching { Backup.export(context, uri) }
+                .fold({ resources.getQuantityString(R.plurals.backup_exported, it, it) }, { resources.getString(R.string.backup_failed) })
+        }
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            message = runCatching { Backup.import(context, uri) }
+                .fold({ resources.getQuantityString(R.plurals.backup_imported, it, it) }, { resources.getString(R.string.backup_failed) })
+        }
+    }
 
     TabPage(stringResource(R.string.settings)) {
         Section(stringResource(R.string.settings_appearance)) {
@@ -100,6 +172,98 @@ fun SettingsScreen(onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
             )
         }
 
+        Section(stringResource(R.string.settings_layout)) {
+            Label(stringResource(R.string.settings_hand))
+            Text(stringResource(R.string.settings_hand_summary), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Choice(
+                options = Hand.entries,
+                selected = settings.hand,
+                label = { stringResource(if (it == Hand.Right) R.string.hand_right else R.string.hand_left) },
+                onSelect = { hand -> update { s -> s.copy(hand = hand) } },
+            )
+            Label(stringResource(R.string.settings_columns, settings.gridColumns))
+            Slider(
+                value = settings.gridColumns.toFloat(),
+                onValueChange = { v -> if (v.roundToInt() != settings.gridColumns) update { s -> s.copy(gridColumns = v.roundToInt()) } },
+                valueRange = 2f..6f,
+                steps = 3,
+            )
+            Text(stringResource(R.string.settings_columns_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+        Section(stringResource(R.string.settings_screenshots)) {
+            SwitchRow(
+                title = stringResource(R.string.settings_notify),
+                summary = stringResource(R.string.settings_notify_summary),
+                checked = settings.notifyNew,
+                onChange = { on -> update { s -> s.copy(notifyNew = on) } },
+            )
+            SwitchRow(
+                title = stringResource(R.string.settings_charging),
+                summary = stringResource(R.string.settings_charging_summary),
+                checked = settings.backlogOnlyCharging,
+                onChange = { on -> update { s -> s.copy(backlogOnlyCharging = on) } },
+            )
+            ActionRow(
+                icon = Icons.Outlined.AdminPanelSettings,
+                title = stringResource(R.string.settings_manage_media),
+                summary = stringResource(if (canManage) R.string.settings_manage_media_on else R.string.settings_manage_media_off),
+                onClick = {
+                    context.startActivity(Intent(Settings.ACTION_REQUEST_MANAGE_MEDIA, Uri.parse("package:${context.packageName}")))
+                },
+            )
+        }
+
+        Section(stringResource(R.string.settings_temporary)) {
+            Label(stringResource(R.string.settings_temporary_days))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(1, 3, 7, 14, 30).forEach { days ->
+                    FilterChip(
+                        selected = settings.temporaryDays == days,
+                        onClick = { update { s -> s.copy(temporaryDays = days) } },
+                        label = { Text(pluralStringResource(R.plurals.days, days, days)) },
+                    )
+                }
+            }
+            SwitchRow(
+                title = stringResource(R.string.settings_warn),
+                summary = stringResource(R.string.settings_warn_summary),
+                checked = settings.warnBeforeTrash,
+                onChange = { on -> update { s -> s.copy(warnBeforeTrash = on) } },
+            )
+            ActionRow(Icons.Outlined.FilterNone, stringResource(R.string.duplicates_title), null) { navigator.open(DuplicatesRoute) }
+            ActionRow(Icons.AutoMirrored.Outlined.Rule, stringResource(R.string.rules), null) { navigator.open(RulesRoute) }
+        }
+
+        Section(stringResource(R.string.settings_obsidian)) {
+            val vault = settings.vaultUri?.let { Uri.parse(it) }
+            ActionRow(
+                icon = Icons.Outlined.FolderOpen,
+                title = stringResource(if (vault == null) R.string.obsidian_pick else R.string.obsidian_change),
+                summary = vault?.let { DocumentsContract.getTreeDocumentId(it).substringAfter(':') } ?: stringResource(R.string.obsidian_pick_summary),
+                onClick = { vaultPicker.launch(null) },
+            )
+            if (vault != null) {
+                val paths = Obsidian.paths(context, settings)
+                PathField(stringResource(R.string.obsidian_links_note), settings.linksNote, paths.linksNote) { v -> onUpdate { it.copy(linksNote = v) } }
+                PathField(stringResource(R.string.obsidian_notes_folder), settings.notesFolder, paths.notesFolder) { v -> onUpdate { it.copy(notesFolder = v) } }
+                PathField(stringResource(R.string.obsidian_attachments), settings.attachmentsFolder, paths.attachmentsFolder) { v -> onUpdate { it.copy(attachmentsFolder = v) } }
+                TextButton(onClick = {
+                    runCatching { context.contentResolver.releasePersistableUriPermission(vault, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+                    onUpdate { it.copy(vaultUri = null) }
+                }) { Text(stringResource(R.string.obsidian_disconnect)) }
+            }
+        }
+
+        Section(stringResource(R.string.settings_more)) {
+            ActionRow(Icons.Outlined.BarChart, stringResource(R.string.stats_title), stringResource(R.string.stats_summary)) { navigator.open(StatsRoute) }
+            ActionRow(Icons.Outlined.Upload, stringResource(R.string.backup_export), stringResource(R.string.backup_summary)) {
+                exporter.launch("capturas-backup.json")
+            }
+            ActionRow(Icons.Outlined.Download, stringResource(R.string.backup_import), null) { importer.launch(arrayOf("application/json")) }
+            message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
+        }
+
         Section(stringResource(R.string.settings_language)) {
             LanguageChoice(tick)
         }
@@ -116,8 +280,46 @@ fun SettingsScreen(onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            ActionRow(Icons.Outlined.Favorite, stringResource(R.string.support), stringResource(R.string.support_summary)) {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL))) }
+            }
         }
     }
+}
+
+private const val KOFI_URL = "https://ko-fi.com/kbzonzito"
+
+@Composable
+private fun ActionRow(icon: ImageVector, title: String, summary: String?, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** A path inside the vault; empty shows the default as a placeholder. Saved when focus leaves. */
+@Composable
+private fun PathField(label: String, value: String, default: String, onSave: (String) -> Unit) {
+    var text by remember(value) { mutableStateOf(value) }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        label = { Text(label) },
+        placeholder = { Text(default) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused && text != value) onSave(text.trim().trim('/')) },
+    )
 }
 
 @Composable

@@ -6,3 +6,9 @@ English version of [CHANGELOG.md](CHANGELOG.md): keep both with the same version
 
 - App foundation: tabs at the bottom (Home, Categories, Temporary, Settings), search at the bottom, light, dark or system theme, wallpaper colors or an accent of your choice, English and Spanish, and vibration you can turn off.
 - The app has no internet permission: nothing leaves your phone.
+- Spots each new screenshot and reads it on your phone (text and labels), taking the source app from the file name.
+- Search by the text in your screenshots, accents ignored, with filters for category, app, temporary, links, dates and addresses; matching words are highlighted on the image.
+- Automatic sorting into receipts, code, chats, places, memes, web, events and documents; your own categories and rules, and fixing a category offers to make a rule.
+- Temporary screenshots go to the system trash on their own after the days you pick (per category too), with a reminder the day before, plus detection of duplicates and near duplicates.
+- Quick actions in the notification and the detail view: save links to an Obsidian note, send the screenshot to Obsidian with a note, add an event, open addresses, call or copy.
+- Extras: a "next one is temporary" Quick Settings tile, a recent screenshots widget, statistics, backup export and import, "Share → Obsidian" from any app, and a dominant hand setting for the bottom buttons.

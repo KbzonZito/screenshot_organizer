@@ -1,6 +1,6 @@
 # Capturas (nombre provisorio): hoja de ruta
 
-> Estado: **Fase 0 hecha** (base local, sin publicar) · Creado: 2026-12-15
+> Estado: **Fases 0–8 hechas en local** (sin publicar; Play queda fuera) · Creado: 2026-12-15
 > Organizador de capturas de pantalla para Android. Detecta cada captura nueva, la lee (OCR), la clasifica sola y permite buscarla por el texto que contiene y por la app de origen. Además, las capturas temporales se van a la papelera solas, detecta duplicados y ofrece acciones rápidas (guardar el link, crear un evento, mandar a Obsidian). Todo local: nada sale del teléfono.
 
 Niveles de pensamiento (esfuerzo sugerido para Claude):
@@ -100,17 +100,24 @@ app/
 | Fase | Contenido | Nivel | Estado |
 | --- | --- | --- | --- |
 | 0 | **Base**: proyecto Gradle (Kotlin, Compose, M3, catálogo de versiones de Pizarra), tema claro/oscuro/sistema + color dinámico, i18n EN/ES, navegación con barra inferior (pantallas vacías), firma con la clave de Bookloft, repo en GitHub, CI (tests + APK firmado + release por tags), scripts `apk` / `release`, CHANGELOG ES/EN, licencia | 🟡 | Hecha (local) |
-| 1 | **Índice y detección**: permisos y pantalla de bienvenida, escaneo de carpetas de capturas, lector del nombre One UI (app + fecha) con tests, esquema Room (pensado para crecer: OCR, entidades, reglas), disparador WorkManager + reconciliación por generación, cuadrícula por día, detalle con zoom, compartir y papelera manual | 🔴 | Próxima |
-| 2 | **OCR y búsqueda**: cola de análisis con prioridades, ML Kit Text Recognition incluido, backlog con progreso, FTS4 sin tildes, barra de búsqueda inferior con filtros, resaltado en la imagen, seleccionar/copiar texto | 🟠 | |
-| 3 | **Entidades y clasificación**: links, fechas (ES/EN, "mañana a las 5", "15 dic"), direcciones, montos, teléfonos; etiquetas de imagen; motor de reglas con categorías base (Recibo, Código, Chat, Dirección, Meme, Web, Evento, Documento, Otro); corregir → crear regla; categorías y reglas propias; pestaña Categorías | 🟠 | |
-| 4 | **Temporales y limpieza**: marcar temporal/mantener (a mano y por categoría), trabajo diario que manda vencidas a la papelera, flujo de `MANAGE_MEDIA`, aviso previo opcional ("mañana se van 12"), duplicados y casi duplicados con dHash, pantalla de grupos con "quedarse con la mejor", resumen de espacio liberado | 🔴 | |
-| 5 | **Acciones rápidas y Obsidian**: elegir bóveda (SAF), carpetas y plantilla de nota configurables, "Guardar link" → `Enlaces.md` (fecha, app, link a la captura), "Mandar a Obsidian" con nota e imagen en adjuntos, crear evento, abrir dirección en mapas, llamar/copiar; notificación al tomar la captura con las acciones según lo detectado; recibir imágenes por "Compartir" | 🟠 | |
-| 6 | **Pulido y personalización**: una mano y mano dominante, densidad, animaciones, atrás predictivo, vibración, estados vacíos, primera apertura guiada, accesibilidad (TalkBack, contraste, tamaños de toque), rendimiento con 10 000+ capturas | 🟡 | |
-| 7 | **Extras**: widget "recién llegadas", mosaico de Ajustes rápidos "la próxima captura es temporal", clasificador opcional con Gemini Nano (ML Kit GenAI) si el S24 lo soporta, exportar/importar el índice (respaldo), estadísticas (apps que más capturas, espacio) | 🟡 | |
-| 8 | **Pro y propinas**: como Bookloft (Ko-fi en la versión de GitHub, Play Billing después); definir qué es Pro | 🟠 | Más adelante |
+| 1 | **Índice y detección**: permisos y pantalla de bienvenida, escaneo de carpetas de capturas, lector del nombre One UI (app + fecha) con tests, esquema Room (pensado para crecer: OCR, entidades, reglas), disparador WorkManager + reconciliación por generación, cuadrícula por día, detalle con zoom, compartir y papelera manual | 🔴 | Hecha (local) |
+| 2 | **OCR y búsqueda**: cola de análisis con prioridades, ML Kit Text Recognition incluido, backlog con progreso, FTS4 sin tildes, barra de búsqueda inferior con filtros, resaltado en la imagen, seleccionar/copiar texto | 🟠 | Hecha (local) |
+| 3 | **Entidades y clasificación**: links, fechas (ES/EN, "mañana a las 5", "15 dic"), direcciones, montos, teléfonos; etiquetas de imagen; motor de reglas con categorías base (Recibo, Código, Chat, Dirección, Meme, Web, Evento, Documento, Otro); corregir → crear regla; categorías y reglas propias; pestaña Categorías | 🟠 | Hecha (local) |
+| 4 | **Temporales y limpieza**: marcar temporal/mantener (a mano y por categoría), trabajo diario que manda vencidas a la papelera, flujo de `MANAGE_MEDIA`, aviso previo opcional ("mañana se van 12"), duplicados y casi duplicados con dHash, pantalla de grupos con "quedarse con la mejor", resumen de espacio liberado | 🔴 | Hecha (local) |
+| 5 | **Acciones rápidas y Obsidian**: elegir bóveda (SAF), carpetas y plantilla de nota configurables, "Guardar link" → `Enlaces.md` (fecha, app, link a la captura), "Mandar a Obsidian" con nota e imagen en adjuntos, crear evento, abrir dirección en mapas, llamar/copiar; notificación al tomar la captura con las acciones según lo detectado; recibir imágenes por "Compartir" | 🟠 | Hecha (local) |
+| 6 | **Pulido y personalización**: una mano y mano dominante, densidad, animaciones, atrás predictivo, vibración, estados vacíos, primera apertura guiada, accesibilidad (TalkBack, contraste, tamaños de toque), rendimiento con 10 000+ capturas | 🟡 | Hecha en parte: mano dominante, columnas, animaciones, atrás predictivo, vibración, estados vacíos y bienvenida. Falta revisar TalkBack y probar con 10 000+ capturas |
+| 7 | **Extras**: widget "recién llegadas", mosaico de Ajustes rápidos "la próxima captura es temporal", clasificador opcional con Gemini Nano (ML Kit GenAI) si el S24 lo soporta, exportar/importar el índice (respaldo), estadísticas (apps que más capturas, espacio) | 🟡 | Hecha (local), salvo Gemini Nano: no hay API estable para clasificar imágenes en el S24, queda para después |
+| 8 | **Pro y propinas**: como Bookloft (Ko-fi en la versión de GitHub, Play Billing después); definir qué es Pro | 🟠 | Hecha sin bloqueos: enlace a Ko-fi en Ajustes, todo gratis. Candidatas a Pro: reglas y categorías propias, respaldo, widget y mosaico, estadísticas |
 | 9 | **Publicación en Play**: declarar el uso de `READ_MEDIA_IMAGES` (organizador de fotos es un caso de uso aceptado), ficha de privacidad "sin recopilación de datos" | 🟡 | Más adelante |
 
 Cada fase termina con un APK de prueba instalable y una entrada en el CHANGELOG. Las fases 1 y 4 se hacen en modo plan: la 1 fija el esquema de datos y la 4 borra archivos tuyos.
+
+### Notas de implementación (fases 1–8)
+
+- El APK de release incluye solo `arm64-v8a`: ML Kit trae ~23 MB de librerías nativas por arquitectura (93 MB con todas, 31 MB así).
+- R8 quitaba los constructores que ML Kit carga por reflexión: hay reglas en `proguard-rules.pro`. Si se actualiza ML Kit, probar el análisis en el APK de release, no solo en debug.
+- "Mano": con mano derecha, Atrás y las barras inferiores se ordenan de derecha a izquierda (`HandRow`).
+- Probado en un emulador Pixel 9 (Android 16) con capturas de ejemplo: bienvenida, lectura, búsqueda sin tildes, categorías, detalle con fecha y enlace, temporales, duplicados, notificación con acciones, español y modo oscuro. Falta probar en el S24 real.
 
 ### 🔬 Por verificar al llegar a cada fase
 

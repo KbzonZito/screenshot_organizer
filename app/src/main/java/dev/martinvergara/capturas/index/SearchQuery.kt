@@ -1,0 +1,57 @@
+package dev.martinvergara.capturas.index
+
+import androidx.sqlite.db.SimpleSQLiteQuery
+import dev.martinvergara.capturas.analysis.fold
+
+/** What the user is looking for: words plus filters. */
+data class SearchFilter(
+    val text: String = "",
+    val category: String? = null,
+    val app: String? = null,
+    val keep: Int? = null,
+    val hasLink: Boolean = false,
+    val hasDate: Boolean = false,
+    val hasPlace: Boolean = false,
+    /** Inclusive epoch millis range on dateTaken. */
+    val from: Long? = null,
+    val until: Long? = null,
+) {
+    val isEmpty get() = text.isBlank() && category == null && app == null && keep == null && !hasLink && !hasDate && !hasPlace && from == null && until == null
+}
+
+object SearchQuery {
+    private const val COLUMNS = "id, dateTaken, width, height, sourceApp, sourcePackage, category, keepState, expiresAt, analysisState"
+
+    /**
+     * FTS expression: every word must appear, each as a prefix ("recib" finds "recibo").
+     * Accents are folded here and by the table's tokenizer, so "direccion" finds "Dirección".
+     */
+    fun match(text: String): String? {
+        val words = fold(text).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+        if (words.isEmpty()) return null
+        return words.joinToString(" ") { "$it*" }
+    }
+
+    fun build(f: SearchFilter): SimpleSQLiteQuery {
+        val where = ArrayList<String>()
+        val args = ArrayList<Any>()
+        match(f.text)?.let {
+            where += "id IN (SELECT rowid FROM screenshots_fts WHERE screenshots_fts MATCH ?)"
+            args += it
+        }
+        f.category?.let { where += "category = ?"; args += it }
+        f.app?.let { where += "sourceApp = ?"; args += it }
+        f.keep?.let { where += "keepState = ?"; args += it }
+        if (f.hasLink) where += "hasLink = 1"
+        if (f.hasDate) where += "hasDate = 1"
+        if (f.hasPlace) where += "hasPlace = 1"
+        f.from?.let { where += "dateTaken >= ?"; args += it }
+        f.until?.let { where += "dateTaken <= ?"; args += it }
+        val sql = buildString {
+            append("SELECT $COLUMNS FROM screenshots")
+            if (where.isNotEmpty()) append(" WHERE ").append(where.joinToString(" AND "))
+            append(" ORDER BY dateTaken DESC LIMIT 2000")
+        }
+        return SimpleSQLiteQuery(sql, args.toTypedArray())
+    }
+}
