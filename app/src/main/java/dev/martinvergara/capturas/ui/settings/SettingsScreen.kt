@@ -258,7 +258,7 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
         Section(stringResource(R.string.settings_more)) {
             ActionRow(Icons.Outlined.BarChart, stringResource(R.string.stats_title), stringResource(R.string.stats_summary)) { navigator.open(StatsRoute) }
             ActionRow(Icons.Outlined.Upload, stringResource(R.string.backup_export), stringResource(R.string.backup_summary)) {
-                exporter.launch("capturas-backup.json")
+                exporter.launch("shoebox-backup.json")
             }
             ActionRow(Icons.Outlined.Download, stringResource(R.string.backup_import), null) { importer.launch(arrayOf("application/json")) }
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }

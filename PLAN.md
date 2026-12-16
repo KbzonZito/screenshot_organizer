@@ -1,4 +1,4 @@
-# Capturas (nombre provisorio): hoja de ruta
+# Shoebox: hoja de ruta
 
 > Estado: **Fases 0–8 hechas en local** (sin publicar; Play queda fuera) · Creado: 2026-12-15
 > Organizador de capturas de pantalla para Android. Detecta cada captura nueva, la lee (OCR), la clasifica sola y permite buscarla por el texto que contiene y por la app de origen. Además, las capturas temporales se van a la papelera solas, detecta duplicados y ofrece acciones rápidas (guardar el link, crear un evento, mandar a Obsidian). Todo local: nada sale del teléfono.
@@ -139,12 +139,12 @@ Cada fase termina con un APK de prueba instalable y una entrada en el CHANGELOG.
 | La Galería y la app se desincronizan | Reconciliación por `getGeneration()` al abrir y en cada disparo; las capturas borradas fuera se quitan del índice |
 | Acceso parcial a fotos (Android 14) | Detectarlo y explicar cómo dar acceso completo |
 
+## Decidido después
+
+- **Nombre: Shoebox** (2026-12-16), la caja donde guardas recibos, entradas y notas. Descartados por estar tomados: Snapsift, Shotbox, Tidyshot, ShotKeep, SnapSort, ScreenSift; Glean es una empresa conocida. Falta revisar Play e INAPI antes de publicar en Play.
+
 ## Pendiente de decidir
 
-- **Nombre** (en inglés). Propuestas, por verificar en Play e INAPI:
-  - **Shotkeeper**: guarda lo que importa y suelta el resto.
-  - **Snapsift**: "cernir" las capturas; calza con clasificar y limpiar.
-  - **Glean**: recoger lo útil de cada captura (texto, links, fechas).
 - **Días por defecto de "temporal"** y qué categorías nacen temporales (propuesta: Meme y Web 7 días; Recibo, Dirección y Código nunca).
 - **"Mantener" = favorito de la Galería**: si marcar "Mantener" debe poner también el corazón en la Galería de Samsung (`createFavoriteRequest`).
 - **Plantilla y carpetas de Obsidian** (en la Fase 5): ruta de `Enlaces.md`, carpeta de notas y de adjuntos, frontmatter.

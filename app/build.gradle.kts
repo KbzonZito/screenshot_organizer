@@ -44,14 +44,14 @@ android {
         debug {
             // Convive con la versión instalada desde GitHub
             applicationIdSuffix = ".debug"
-            resValue("string", "app_name", "Capturas Dev")
+            resValue("string", "app_name", "Shoebox Dev")
         }
         release {
             signingConfig = signingConfigs.getByName(if (keystorePath != null) "release" else "debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            resValue("string", "app_name", "Capturas")
+            resValue("string", "app_name", "Shoebox")
             // ML Kit trae ~23 MB de librerías nativas por arquitectura: solo teléfonos de 64 bits (2019+)
             ndk { abiFilters += "arm64-v8a" }
         }

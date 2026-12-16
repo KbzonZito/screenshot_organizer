@@ -26,7 +26,7 @@ export VERSION_SUFFIX="$SUFFIX"
 ./gradlew testDebugUnitTest assembleRelease --quiet
 
 mkdir -p builds
-APK="builds/capturas-$VERSION$SUFFIX.apk"
+APK="builds/shoebox-$VERSION$SUFFIX.apk"
 cp app/build/outputs/apk/release/app-release.apk "$APK"
 echo
 echo "APK de prueba: $APK"
