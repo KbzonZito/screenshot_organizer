@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
 - APK mucho más liviano (5,5 MB en vez de 31 MB): los modelos para leer texto y etiquetas los baja Google Play Services, y la app sigue sin permiso de internet. Mientras el modelo no esté, las capturas quedan pendientes.
 - Mejor detección de eventos: entradas, reuniones y citas con fecha ya no quedan en Web aunque se vean en el navegador. Las capturas ya ordenadas se reclasifican solas al actualizar.
 - Al mandar capturas a la papelera aparece "Deshacer", que las devuelve con su texto, categoría y estado.

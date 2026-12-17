@@ -4,6 +4,8 @@ English version of [CHANGELOG.md](CHANGELOG.md): keep both with the same version
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
 - Much lighter APK (5.5 MB instead of 31 MB): Google Play services downloads the text and label models, and the app still has no internet permission. Until the model is there, screenshots stay pending.
 - Better event detection: tickets, meetings and appointments with a date no longer land in Web when seen in a browser. Already sorted screenshots are re-sorted on their own after the update.
 - Moving screenshots to the trash now shows "Undo", which brings them back with their text, category and state.
