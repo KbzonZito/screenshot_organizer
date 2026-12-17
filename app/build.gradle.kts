@@ -18,7 +18,7 @@ android {
     defaultConfig {
         applicationId = "dev.martinvergara.capturas"
         minSdk = 31 // MANAGE_MEDIA (papelera sin diálogo) existe desde Android 12
-        targetSdk = 36
+        targetSdk = 37
         val (major, minor, patch) = appVersion.split(".").map { it.toInt() }
         versionCode = major * 10_000 + minor * 100 + patch
         versionName = appVersion + versionSuffix
@@ -52,8 +52,6 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             resValue("string", "app_name", "Shoebox")
-            // ML Kit trae ~23 MB de librerías nativas por arquitectura: solo teléfonos de 64 bits (2019+)
-            ndk { abiFilters += "arm64-v8a" }
         }
     }
 
@@ -71,6 +69,12 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+    // Migration tests (Robolectric) read the exported schemas as assets of the build they test;
+    // only the debug build carries them
+    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
 }
 
 ksp {
@@ -104,10 +108,14 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.mlkit.text)
     implementation(libs.mlkit.labels)
+    implementation(libs.play.services.base)
     implementation(libs.coroutines.play)
     implementation(libs.documentfile)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
+    testImplementation(libs.room.testing)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }
 
 tasks.withType<Test>().configureEach {

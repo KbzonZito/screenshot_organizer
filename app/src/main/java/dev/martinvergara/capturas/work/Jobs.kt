@@ -60,6 +60,7 @@ object Jobs {
 
     /** Sync and everything that follows from it (analysis of new and edited screenshots). */
     suspend fun syncAndQueue(context: Context) {
+        Reclassify.upgradeIfNeeded()
         val settings = Graph.settings.settings.first()
         val result = Graph.mediaIndex.sync(settings.extraFolders)
         if (result.added.isNotEmpty() || result.changed.isNotEmpty() || Graph.db.screenshots().pendingCount() > 0) {

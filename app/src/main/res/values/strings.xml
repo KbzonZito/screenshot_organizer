@@ -273,4 +273,13 @@
         <item quantity="one">%1$d screenshot restored</item>
         <item quantity="other">%1$d screenshots restored</item>
     </plurals>
+    <string name="undo">Undo</string>
+    <string name="settings_folders">Other folders</string>
+    <string name="settings_folders_summary">Screenshot folders are read on their own. Add others, like Telegram or Downloads.</string>
+    <string name="settings_folders_add">Add folder</string>
+    <string name="settings_folders_remove">Remove %1$s</string>
+    <plurals name="moved_to_trash">
+        <item quantity="one">%1$d screenshot moved to the trash</item>
+        <item quantity="other">%1$d screenshots moved to the trash</item>
+    </plurals>
 </resources>

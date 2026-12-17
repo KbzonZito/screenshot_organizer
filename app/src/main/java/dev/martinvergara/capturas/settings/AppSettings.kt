@@ -46,6 +46,8 @@ data class AppSettings(
     val notifyNew: Boolean = true,
     /** Days a screenshot marked temporary lives before going to the trash. */
     val temporaryDays: Int = 7,
+    /** Classifier version the index was last sorted with (see Classifier.VERSION). */
+    val classifierVersion: Int = 1,
     /** A notification the day before temporary screenshots go to the trash. */
     val warnBeforeTrash: Boolean = true,
     /** The next screenshot (from the Quick Settings tile) is born temporary. */
@@ -75,6 +77,7 @@ class SettingsRepository(private val context: Context) {
         val backlogOnlyCharging = booleanPreferencesKey("backlog_only_charging")
         val notifyNew = booleanPreferencesKey("notify_new")
         val temporaryDays = intPreferencesKey("temporary_days")
+        val classifierVersion = intPreferencesKey("classifier_version")
         val warnBeforeTrash = booleanPreferencesKey("warn_before_trash")
         val nextIsTemporary = booleanPreferencesKey("next_is_temporary")
         val vaultUri = stringPreferencesKey("vault_uri")
@@ -103,6 +106,7 @@ class SettingsRepository(private val context: Context) {
             backlogOnlyCharging = this[Keys.backlogOnlyCharging] ?: defaults.backlogOnlyCharging,
             notifyNew = this[Keys.notifyNew] ?: defaults.notifyNew,
             temporaryDays = this[Keys.temporaryDays] ?: defaults.temporaryDays,
+            classifierVersion = this[Keys.classifierVersion] ?: defaults.classifierVersion,
             warnBeforeTrash = this[Keys.warnBeforeTrash] ?: defaults.warnBeforeTrash,
             nextIsTemporary = this[Keys.nextIsTemporary] ?: defaults.nextIsTemporary,
             vaultUri = this[Keys.vaultUri] ?: defaults.vaultUri,
@@ -124,6 +128,7 @@ class SettingsRepository(private val context: Context) {
         this[Keys.backlogOnlyCharging] = s.backlogOnlyCharging
         this[Keys.notifyNew] = s.notifyNew
         this[Keys.temporaryDays] = s.temporaryDays
+        this[Keys.classifierVersion] = s.classifierVersion
         this[Keys.warnBeforeTrash] = s.warnBeforeTrash
         this[Keys.nextIsTemporary] = s.nextIsTemporary
         if (s.vaultUri != null) this[Keys.vaultUri] = s.vaultUri else remove(Keys.vaultUri)

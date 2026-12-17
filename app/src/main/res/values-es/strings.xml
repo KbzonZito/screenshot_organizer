@@ -282,4 +282,14 @@
         <item quantity="many">%1$d capturas restauradas</item>
         <item quantity="other">%1$d capturas restauradas</item>
     </plurals>
+    <string name="undo">Deshacer</string>
+    <string name="settings_folders">Otras carpetas</string>
+    <string name="settings_folders_summary">Las carpetas de capturas se leen solas. Agrega otras, como Telegram o Descargas.</string>
+    <string name="settings_folders_add">Agregar carpeta</string>
+    <string name="settings_folders_remove">Quitar %1$s</string>
+    <plurals name="moved_to_trash">
+        <item quantity="one">%1$d captura movida a la papelera</item>
+        <item quantity="many">%1$d capturas movidas a la papelera</item>
+        <item quantity="other">%1$d capturas movidas a la papelera</item>
+    </plurals>
 </resources>

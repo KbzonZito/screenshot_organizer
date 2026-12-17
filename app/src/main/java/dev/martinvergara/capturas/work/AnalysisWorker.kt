@@ -9,6 +9,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.martinvergara.capturas.Graph
+import com.google.mlkit.common.MlKitException
 import dev.martinvergara.capturas.analysis.Analyzer
 import dev.martinvergara.capturas.extras.RecentWidget
 import dev.martinvergara.capturas.index.Analysis
@@ -27,6 +28,12 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val dao = Graph.db.screenshots()
         val analyzer = Analyzer(applicationContext)
         val started = System.currentTimeMillis()
+        // Models not on the phone yet (first run, or no Play services): leave everything pending
+        // and try again later, with WorkManager's growing delay
+        if (!analyzer.modelsReady()) {
+            analyzer.close()
+            return Result.retry()
+        }
         try {
             val fresh = inputData.getLongArray(KEY_FRESH)?.toList().orEmpty()
             if (fresh.isNotEmpty()) {
@@ -60,6 +67,11 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val result = analyzer.analyze(shot, rules)
             dao.saveAnalysis(result.screenshot, result.found)
             result.screenshot
+        } catch (e: MlKitException) {
+            // The model went missing or is busy: keep it pending for the next run
+            if (e.errorCode == MlKitException.UNAVAILABLE) return null
+            dao.update(shot.copy(analysisState = Analysis.FAILED))
+            null
         } catch (e: Exception) {
             // Deleted meanwhile, unreadable or corrupt: don't retry forever
             dao.update(shot.copy(analysisState = Analysis.FAILED))

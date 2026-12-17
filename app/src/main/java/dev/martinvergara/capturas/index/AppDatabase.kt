@@ -17,8 +17,9 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "index.db")
-                // Schema changes from here on need a migration: the index holds user decisions
+                // Schema changes need a migration (see Migrations): the index holds user decisions
                 // (categories, notes, kept/temporary) that cannot be rebuilt from MediaStore.
+                .addMigrations(*Migrations.ALL)
                 .build()
     }
 }

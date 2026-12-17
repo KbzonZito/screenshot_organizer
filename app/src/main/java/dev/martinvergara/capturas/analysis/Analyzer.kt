@@ -6,6 +6,8 @@ import android.util.Size
 import android.view.textclassifier.TextClassificationManager
 import android.view.textclassifier.TextClassifier
 import android.view.textclassifier.TextLinks
+import com.google.android.gms.common.moduleinstall.ModuleInstall
+import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
@@ -22,9 +24,9 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * Reads one screenshot: text (ML Kit, bundled model), image labels (ML Kit, bundled), what the text
- * contains (links, dates, places…), a perceptual hash for duplicates, and the category.
- * Models ship inside the APK and the app has no internet permission: nothing leaves the phone.
+ * Reads one screenshot: text and image labels (ML Kit), what the text contains (links, dates,
+ * places…), a perceptual hash for duplicates, and the category. The ML Kit models are kept by
+ * Google Play services on the phone; the app has no internet permission and nothing leaves it.
  */
 class Analyzer(private val context: Context) {
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
@@ -33,6 +35,17 @@ class Analyzer(private val context: Context) {
     }
 
     data class Result(val screenshot: Screenshot, val found: List<Found>)
+
+    /**
+     * Whether Play services has the models. If not, asks it to download them (it does so on its
+     * own, also without the app open) and returns false: screenshots stay pending until then.
+     */
+    suspend fun modelsReady(): Boolean = runCatching {
+        val client = ModuleInstall.getClient(context)
+        if (client.areModulesAvailable(recognizer, labeler).await().areModulesAvailable()) return@runCatching true
+        client.installModules(ModuleInstallRequest.newBuilder().addApi(recognizer).addApi(labeler).build())
+        false
+    }.getOrDefault(false)
 
     suspend fun analyze(shot: Screenshot, rules: List<Rule>): Result {
         val uri = screenshotUri(shot.id)

@@ -76,6 +76,13 @@ class CleanupWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
 /** Sorts again every screenshot that was not sorted by hand, after rules change. No OCR needed. */
 object Reclassify {
+    /** Runs once after an update that changed the classifier. */
+    suspend fun upgradeIfNeeded() {
+        if (Graph.settings.settings.first().classifierVersion >= Classifier.VERSION) return
+        run()
+        Graph.settings.update { it.copy(classifierVersion = Classifier.VERSION) }
+    }
+
     suspend fun run() {
         val dao = Graph.db.screenshots()
         val rules = Graph.db.categories().enabledRules()

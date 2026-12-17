@@ -35,6 +35,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Capturas">
 
+        <!-- Google Play services downloads the text (ocr) and image label (ica) models when the
+             app is installed; the app itself never goes online -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr,ica" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

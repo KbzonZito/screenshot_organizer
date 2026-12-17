@@ -149,13 +149,14 @@ Ya hay gente que puede tener 0.1.0 instalada: lo primero es poder cambiar la app
 
 | Qué | Por qué | Nivel |
 | --- | --- | --- |
-| **Migraciones de Room + test de migración** | El índice no tiene migraciones ni borrado de respaldo: el primer cambio de esquema haría fallar la app al actualizar. Test con el esquema v1 exportado en `app/schemas`. | 🔴 |
-| **Versión del clasificador** | Si mejora el clasificador, las capturas ya ordenadas se quedan con la categoría vieja. Guardar `classifierVersion` y re-clasificar al actualizar (sin OCR, como `Reclassify`). | 🟡 |
-| **Eventos mejor detectados** | En la prueba, una entrada de concierto (fecha + hora + dirección + "entradas") quedó en Web porque pesó más Chrome + enlace. Sumar la combinación fecha+hora+lugar a Evento y bajar el peso de la app cuando el texto es claro. Agregar el caso a `ClassifierTest`. | 🟢 |
-| **Probar en el S24 real** | Formatos de nombre de One UI con capturas tuyas, captura con desplazamiento, carpetas reales, tiempo de lectura de un backlog grande, batería. | 🟡 |
-| **Deshacer la papelera** | Tras mover a la papelera, un aviso con "Deshacer" (`createTrashRequest(…, false)`). Hoy no hay vuelta atrás desde la app. | 🟢 |
-| **Carpetas extra en Ajustes** | El ajuste `extraFolders` existe pero no tiene pantalla: no se pueden sumar carpetas como `Pictures/Telegram`. | 🟢 |
-| **targetSdk 37 y dependencias al día** | Lint avisa OldTargetApi; Gradle 9.9.4 y core-ktx 1.20 disponibles. | 🟢 |
+| ✅ **Migraciones de Room + test de migración** | El índice no tiene migraciones ni borrado de respaldo: el primer cambio de esquema haría fallar la app al actualizar. Test con el esquema v1 exportado en `app/schemas`. | 🔴 |
+| ✅ **Versión del clasificador** | Si mejora el clasificador, las capturas ya ordenadas se quedan con la categoría vieja. Guardar `classifierVersion` y re-clasificar al actualizar (sin OCR, como `Reclassify`). | 🟡 |
+| ✅ **Eventos mejor detectados** (también reuniones y citas) | En la prueba, una entrada de concierto (fecha + hora + dirección + "entradas") quedó en Web porque pesó más Chrome + enlace. Sumar la combinación fecha+hora+lugar a Evento y bajar el peso de la app cuando el texto es claro. Agregar el caso a `ClassifierTest`. | 🟢 |
+| ⏳ **Probar en el S24 real** (pendiente: solo probado en emulador) | Formatos de nombre de One UI con capturas tuyas, captura con desplazamiento, carpetas reales, tiempo de lectura de un backlog grande, batería. | 🟡 |
+| ✅ **Deshacer la papelera** | Tras mover a la papelera, un aviso con "Deshacer" (`createTrashRequest(…, false)`). Hoy no hay vuelta atrás desde la app. | 🟢 |
+| ✅ **Carpetas extra en Ajustes** | El ajuste `extraFolders` existe pero no tiene pantalla: no se pueden sumar carpetas como `Pictures/Telegram`. | 🟢 |
+| ✅ **Modelos de ML Kit desde Play Services** | El APK bajó de ~31 MB a 5,5 MB y ya no trae librerías nativas (sirve en cualquier procesador). Play Services descarga el modelo; la app sigue sin internet. Pedir la descarga al abrir la app y dejar pendientes las capturas hasta que esté. | 🟡 |
+| ✅ **targetSdk 37 y dependencias al día** | Lint avisa OldTargetApi; Gradle 9.9.4 y core-ktx 1.20 disponibles. | 🟢 |
 
 ### 0.3: rendimiento con muchas capturas
 
@@ -175,7 +176,6 @@ Ya hay gente que puede tener 0.1.0 instalada: lo primero es poder cambiar la app
 | **Códigos QR y de barras** (ML Kit Barcode, incluido en la app) | Capturas de QR de Wi-Fi, pases de abordar, entradas y pagos: mostrar la acción (conectar, abrir, copiar) y mejorar la categoría. | 🟡 |
 | **Fechas en la búsqueda** | Escribir "diciembre", "ayer" o "la semana pasada" filtra por fecha; reutiliza el lector de fechas. Chips de rango de fecha en los filtros. | 🟡 |
 | **Búsquedas recientes y sugerencias** | Mostrar las últimas búsquedas y las apps/categorías que coinciden mientras escribes. | 🟢 |
-| **Temporales automáticas por tipo** | Sugerir temporal para códigos de verificación (OTP), memes y capturas de mapas de una ruta. Por defecto: Meme y Web 7 días (decisión pendiente). | 🟡 |
 | **Mover a álbum** (opcional) | Decidido como acción opcional: copiar o mover a un álbum de la Galería con `createWriteRequest`. | 🔴 |
 | **Densidad y disposición** | Tu guía pide personalizar densidad y disposición: compacta/cómoda (márgenes, tamaño de las tarjetas), y la barra de búsqueda o los filtros a la izquierda/derecha según la mano. | 🟢 |
 
@@ -185,7 +185,7 @@ Ya hay gente que puede tener 0.1.0 instalada: lo primero es poder cambiar la app
 | --- | --- | --- |
 | **Recordarme esto** | En una captura: "recuérdame mañana / el sábado / cuando sea la fecha detectada". Notificación que abre la captura. Calza con entradas, reservas y cosas por hacer. | 🟡 |
 | **Tapar datos antes de compartir** | Al compartir, ofrecer tapar correos, teléfonos, números de tarjeta y nombres detectados (cajas negras sobre el OCR), sin tocar el original. | 🟠 |
-| **Gastos desde recibos** | De los recibos, sacar comercio, total y fecha a una lista con total por mes y exportar a CSV (o a una nota de Obsidian). | 🟠 |
+| **Gastos desde recibos** | De los recibos, sacar comercio, total y fecha a una pantalla "Gastos" con total por mes, corregir el monto a mano y exportar a CSV. | 🟠 |
 | **Enlaces sin Obsidian** | Hoy "Guardar enlace" solo aparece con bóveda conectada. Una lista de enlaces dentro de la app, que se pueda mandar a Obsidian después. | 🟢 |
 | **Compartir varias imágenes** | "Compartir → Shoebox" acepta solo una imagen; aceptar varias (`SEND_MULTIPLE`) y texto. | 🟢 |
 | **Plantilla de nota de Obsidian** | Elegir el formato de la nota (frontmatter, etiquetas, dónde va el texto), con variables como `{{app}}`, `{{fecha}}`, `{{categoria}}`. | 🟡 |
@@ -198,25 +198,19 @@ Ya hay gente que puede tener 0.1.0 instalada: lo primero es poder cambiar la app
 
 ### Para más adelante (necesita investigar)
 
-- **APK más liviano con modelos de Play Services:** usar la versión no incluida de ML Kit bajaría el APK de ~31 MB a unos 8 MB (estimado, hay que medirlo). Play Services descarga el modelo (la app sigue sin permiso de internet y nada sale del teléfono), pero depende de que Play Services esté y descargue el modelo la primera vez. Decidir si vale la pena.
 - **Búsqueda por significado:** encontrar "la captura del vuelo" aunque diga "boarding pass", con un modelo de texto pequeño en el teléfono. Pesa y hay que medirlo en el S24.
 - **Gemini Nano** para clasificar o resumir, cuando haya una API estable de imágenes en el S24.
 - **Fase 9 (Play)** sigue fuera hasta que lo pidas.
 
-### Decisiones que necesito de ti antes de implementar
-
-1. ¿Temporales por defecto para Meme y Web (7 días), o todo manual?
-2. ¿"Mantener" también pone el corazón de favorito en la Galería?
-3. ¿Vale la pena el APK liviano con modelos de Play Services, o se queda todo dentro de la app?
-4. Para gastos: ¿lista dentro de la app, nota en Obsidian, CSV, o varias?
-
 ## Decidido después
 
 - **Nombre: Shoebox** (2026-12-16), la caja donde guardas recibos, entradas y notas. Descartados por estar tomados: Snapsift, Shotbox, Tidyshot, ShotKeep, SnapSort, ScreenSift; Glean es una empresa conocida. Falta revisar Play e INAPI antes de publicar en Play.
+- **Temporales: todo manual** (2026-12-16). Ninguna categoría nace temporal; se marca a mano, por categoría desde su pantalla o con el mosaico. Se descarta la sugerencia automática de 0.4.
+- **"Mantener" no toca la Galería** (2026-12-16): no pone el favorito.
+- **APK liviano con modelos de Play Services: sí** (2026-12-16). Entra en 0.2. Si Play Services no está o aún no baja el modelo, la captura queda pendiente y se reintenta, sin romper nada.
+- **Gastos** (decidido por Claude, 2026-12-16): de cada recibo se sacan comercio, total y fecha. Van a una pantalla "Gastos" dentro de la app con el total por mes y la lista de recibos (tocar abre la captura, se puede corregir el monto), y se exportan a CSV para una planilla. Sin nota de Obsidian: el CSV sirve para cualquier herramienta y evita otra plantilla que mantener.
 
 ## Pendiente de decidir
 
-- **Días por defecto de "temporal"** y qué categorías nacen temporales (propuesta: Meme y Web 7 días; Recibo, Dirección y Código nunca).
-- **"Mantener" = favorito de la Galería**: si marcar "Mantener" debe poner también el corazón en la Galería de Samsung (`createFavoriteRequest`).
 - **Plantilla y carpetas de Obsidian** (en la Fase 5): ruta de `Enlaces.md`, carpeta de notas y de adjuntos, frontmatter.
 - **Qué es Pro** (Fase 8).

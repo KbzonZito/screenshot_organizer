@@ -10,6 +10,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material3.IconButton
+import dev.martinvergara.capturas.work.Jobs
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Favorite
@@ -118,6 +123,14 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
             onUpdate { it.copy(vaultUri = uri.toString()) }
         }
     }
+    // Only the folder's path is kept: screenshots are still read through MediaStore
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val path = uri?.let { DocumentsContract.getTreeDocumentId(it) }?.takeIf { it.startsWith("primary:") }?.substringAfter(':')?.trim('/')
+        if (!path.isNullOrBlank() && path !in settings.extraFolders && !path.contains("Screenshots", ignoreCase = true)) {
+            onUpdate { s -> s.copy(extraFolders = s.extraFolders + path) }
+            Jobs.syncNow(context)
+        }
+    }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             message = runCatching { Backup.export(context, uri) }
@@ -212,6 +225,19 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
                     context.startActivity(Intent(Settings.ACTION_REQUEST_MANAGE_MEDIA, Uri.parse("package:${context.packageName}")))
                 },
             )
+            Label(stringResource(R.string.settings_folders))
+            Text(stringResource(R.string.settings_folders_summary), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            settings.extraFolders.forEach { folder ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(folder, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 16.dp))
+                    IconButton(onClick = {
+                        update { s -> s.copy(extraFolders = s.extraFolders - folder) }
+                        Jobs.syncNow(context)
+                    }) { Icon(Icons.Outlined.Close, stringResource(R.string.settings_folders_remove, folder)) }
+                }
+            }
+            ActionRow(Icons.Outlined.CreateNewFolder, stringResource(R.string.settings_folders_add), null) { folderPicker.launch(null) }
         }
 
         Section(stringResource(R.string.settings_temporary)) {

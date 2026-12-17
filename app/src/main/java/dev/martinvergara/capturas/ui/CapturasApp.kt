@@ -28,7 +28,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.ui.categories.CategoryScreen
 import dev.martinvergara.capturas.ui.categories.RulesScreen
+import dev.martinvergara.capturas.ui.components.TrashUndoHost
 import dev.martinvergara.capturas.ui.components.rememberTrash
+import androidx.navigation3.runtime.NavBackStack
 import dev.martinvergara.capturas.ui.detail.DetailScreen
 import dev.martinvergara.capturas.ui.duplicates.DuplicatesScreen
 import dev.martinvergara.capturas.ui.search.SearchScreen
@@ -104,6 +106,17 @@ fun CapturasApp(
 ) {
     val backStack = rememberNavBackStack(MainRoute)
     val navigator = remember(backStack) { Navigator(backStack) }
+    TrashUndoHost { AppContent(backStack, navigator, onUpdateSettings, request, onRequestHandled) }
+}
+
+@Composable
+private fun AppContent(
+    backStack: NavBackStack<NavKey>,
+    navigator: Navigator,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    request: AppRequest?,
+    onRequestHandled: () -> Unit,
+) {
     val context = LocalContext.current
     val trash = rememberTrash()
 

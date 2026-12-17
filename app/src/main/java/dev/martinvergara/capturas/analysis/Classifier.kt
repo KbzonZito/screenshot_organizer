@@ -20,6 +20,12 @@ data class Verdict(val category: String, val confidence: Float, val byRule: Bool
  * the image labels. Rules made by the user win over everything. Plain Kotlin, unit tested.
  */
 object Classifier {
+    /**
+     * Bump when the scoring changes: screenshots not sorted by hand get sorted again on the next
+     * start (no OCR needed), so old screenshots benefit too. See Reclassify.upgradeIfNeeded.
+     */
+    const val VERSION = 3
+
     private val appHints: Map<Category, List<String>> = mapOf(
         Category.Chat to listOf("whatsapp", "telegram", "messages", "mensajes", "signal", "messenger", "discord", "slack", "line", "wechat", "teams", "google chat"),
         Category.Code to listOf("github", "gitlab", "termux", "android studio", "vs code", "visual studio", "stack overflow", "jupyter", "replit", "terminal", "juicessh", "acode", "dev tools"),
@@ -45,8 +51,9 @@ object Classifier {
         ),
         Category.Chat to listOf("escribiendo", "en linea", "typing", "online", "visto", "responder", "reply", "mensaje", "llamada perdida", "last seen", "ult. vez"),
         Category.Place to listOf("llegada", "ruta", "direccion", "route", "arrive", "km", "como llegar", "directions", "ubicacion", "location"),
-        Category.Event to listOf("entrada", "ticket", "evento", "event", "reserva", "booking", "check-in", "vuelo", "flight", "boarding", "concierto", "invitacion", "puerta", "asiento", "seat"),
-        Category.Web to listOf("http", "www.", "cookies", "iniciar sesion", "sign in", "suscribete", "subscribe"),
+        Category.Event to listOf("entrada", "ticket", "evento", "event", "reserva", "booking", "check-in", "vuelo", "flight", "boarding", "concierto", "invitacion", "puerta", "asiento", "seat", "reunion", "meeting", "cita", "appointment", "webinar"),
+        // Links count through what was found, not as words, so they aren't counted twice
+        Category.Web to listOf("cookies", "iniciar sesion", "sign in", "suscribete", "subscribe", "leer mas", "read more"),
         Category.Document to listOf("pagina", "page ", "capitulo", "chapter", "articulo", "seccion", "resumen", "abstract"),
     )
 
@@ -79,6 +86,12 @@ object Classifier {
         (count[FoundType.Place] ?: 0).let { if (it > 0) add(Category.Place, 2.5f) }
         (count[FoundType.Link] ?: 0).let { if (it > 0) add(Category.Web, 1f + minOf(it, 3) * 0.5f) }
         (count[FoundType.Date] ?: 0).let { if (it > 0) add(Category.Event, 1f) }
+        // A date together with a place or event words is a plan (concert, flight, booking),
+        // even when it was seen in a browser that also shows a link
+        val eventWords = wordHints.getValue(Category.Event).count { text.contains(it) }
+        if ((count[FoundType.Date] ?: 0) > 0 && ((count[FoundType.Place] ?: 0) > 0 || eventWords > 0)) {
+            add(Category.Event, 2.5f + if ((count[FoundType.Place] ?: 0) > 0 && eventWords > 0) 1f else 0f)
+        }
 
         // Code: lots of symbols per character
         if (text.length > 40) {

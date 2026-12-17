@@ -65,4 +65,35 @@ class ClassifierTest {
         val rule = Rule(field = "text", value = "Número de seguimiento", category = "c:9")
         assertEquals("c:9", classify("Tu numero de seguimiento es 123", rules = listOf(rule)).category)
     }
+
+    @Test
+    fun concertSeenInABrowserIsAnEvent() {
+        val v = classify(
+            app = "Chrome",
+            text = "Concierto Los Bunkers\nViernes 19 de diciembre, 21:00\nTeatro Caupolicán\nAv. San Diego 850, Santiago\n" +
+                "Entradas: https://www.puntoticket.com/losbunkers\nValor: \$35.000",
+            found = listOf(FoundType.Date, FoundType.Place, FoundType.Link, FoundType.Money),
+        )
+        assertEquals(Category.Event.key, v.category)
+    }
+
+    @Test
+    fun meetingInviteIsAnEvent() {
+        val v = classify(
+            app = "Chrome",
+            text = "Reunión de equipo\nLunes 22 de diciembre, 10:30\nLink: https://meet.example.com/abc-defg",
+            found = listOf(FoundType.Date, FoundType.Link),
+        )
+        assertEquals(Category.Event.key, v.category)
+    }
+
+    @Test
+    fun articleInABrowserStaysWeb() {
+        val v = classify(
+            app = "Chrome",
+            text = "Cómo cuidar plantas en invierno\nLeer más\nhttps://www.example.com/plantas",
+            found = listOf(FoundType.Link),
+        )
+        assertEquals(Category.Web.key, v.category)
+    }
 }
