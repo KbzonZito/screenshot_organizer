@@ -139,6 +139,77 @@ Cada fase termina con un APK de prueba instalable y una entrada en el CHANGELOG.
 | La Galería y la app se desincronizan | Reconciliación por `getGeneration()` al abrir y en cada disparo; las capturas borradas fuera se quitan del índice |
 | Acceso parcial a fotos (Android 14) | Detectarlo y explicar cómo dar acceso completo |
 
+## Después de 0.1.0: próximas versiones
+
+Ordenado por prioridad. Cada versión termina con un APK probado en el S24 y una release. Nivel: 🟢 fácil · 🟡 medio · 🟠 grande · 🔴 delicado (toca tus archivos o los datos guardados).
+
+### 0.2: base sólida (antes de agregar cosas)
+
+Ya hay gente que puede tener 0.1.0 instalada: lo primero es poder cambiar la app sin romper lo que guardó.
+
+| Qué | Por qué | Nivel |
+| --- | --- | --- |
+| **Migraciones de Room + test de migración** | El índice no tiene migraciones ni borrado de respaldo: el primer cambio de esquema haría fallar la app al actualizar. Test con el esquema v1 exportado en `app/schemas`. | 🔴 |
+| **Versión del clasificador** | Si mejora el clasificador, las capturas ya ordenadas se quedan con la categoría vieja. Guardar `classifierVersion` y re-clasificar al actualizar (sin OCR, como `Reclassify`). | 🟡 |
+| **Eventos mejor detectados** | En la prueba, una entrada de concierto (fecha + hora + dirección + "entradas") quedó en Web porque pesó más Chrome + enlace. Sumar la combinación fecha+hora+lugar a Evento y bajar el peso de la app cuando el texto es claro. Agregar el caso a `ClassifierTest`. | 🟢 |
+| **Probar en el S24 real** | Formatos de nombre de One UI con capturas tuyas, captura con desplazamiento, carpetas reales, tiempo de lectura de un backlog grande, batería. | 🟡 |
+| **Deshacer la papelera** | Tras mover a la papelera, un aviso con "Deshacer" (`createTrashRequest(…, false)`). Hoy no hay vuelta atrás desde la app. | 🟢 |
+| **Carpetas extra en Ajustes** | El ajuste `extraFolders` existe pero no tiene pantalla: no se pueden sumar carpetas como `Pictures/Telegram`. | 🟢 |
+| **targetSdk 37 y dependencias al día** | Lint avisa OldTargetApi; Gradle 9.9.4 y core-ktx 1.20 disponibles. | 🟢 |
+
+### 0.3: rendimiento con muchas capturas
+
+| Qué | Por qué | Nivel |
+| --- | --- | --- |
+| **Paginar la cuadrícula** (Paging 3 con Room) | Inicio, categorías y temporales cargan la lista entera en memoria; con 10 000+ capturas se nota al abrir y al hacer scroll. | 🟠 |
+| **Búsqueda sin tope oculto** | La búsqueda corta en 2000 resultados sin avisar. Paginarla igual que la cuadrícula y ordenar por relevancia (`bm25`) además de fecha. | 🟡 |
+| **Duplicados por partes** | Hoy compara todos los hashes en memoria al abrir la pantalla. Calcularlo en segundo plano al analizar cada captura, guardando el grupo, para que la pantalla abra al instante. | 🟡 |
+| **Baseline profile** | Perfil de arranque y scroll generado con Macrobenchmark: arranque y primeras animaciones más fluidas. | 🟡 |
+| **Medir el backlog** | Capturas por minuto y batería al leer 5000 capturas; ajustar el lote y el tiempo máximo del worker con datos reales. | 🟢 |
+
+### 0.4: organizar y encontrar mejor
+
+| Qué | Por qué | Nivel |
+| --- | --- | --- |
+| **"Por revisar" en Inicio** | La consulta `justIn` existe pero no se usa: una fila arriba de la cuadrícula con lo nuevo sin revisar, para confirmar la categoría o marcar temporal con un toque. | 🟢 |
+| **Códigos QR y de barras** (ML Kit Barcode, incluido en la app) | Capturas de QR de Wi-Fi, pases de abordar, entradas y pagos: mostrar la acción (conectar, abrir, copiar) y mejorar la categoría. | 🟡 |
+| **Fechas en la búsqueda** | Escribir "diciembre", "ayer" o "la semana pasada" filtra por fecha; reutiliza el lector de fechas. Chips de rango de fecha en los filtros. | 🟡 |
+| **Búsquedas recientes y sugerencias** | Mostrar las últimas búsquedas y las apps/categorías que coinciden mientras escribes. | 🟢 |
+| **Temporales automáticas por tipo** | Sugerir temporal para códigos de verificación (OTP), memes y capturas de mapas de una ruta. Por defecto: Meme y Web 7 días (decisión pendiente). | 🟡 |
+| **Mover a álbum** (opcional) | Decidido como acción opcional: copiar o mover a un álbum de la Galería con `createWriteRequest`. | 🔴 |
+| **Densidad y disposición** | Tu guía pide personalizar densidad y disposición: compacta/cómoda (márgenes, tamaño de las tarjetas), y la barra de búsqueda o los filtros a la izquierda/derecha según la mano. | 🟢 |
+
+### 0.5: acciones nuevas
+
+| Qué | Por qué | Nivel |
+| --- | --- | --- |
+| **Recordarme esto** | En una captura: "recuérdame mañana / el sábado / cuando sea la fecha detectada". Notificación que abre la captura. Calza con entradas, reservas y cosas por hacer. | 🟡 |
+| **Tapar datos antes de compartir** | Al compartir, ofrecer tapar correos, teléfonos, números de tarjeta y nombres detectados (cajas negras sobre el OCR), sin tocar el original. | 🟠 |
+| **Gastos desde recibos** | De los recibos, sacar comercio, total y fecha a una lista con total por mes y exportar a CSV (o a una nota de Obsidian). | 🟠 |
+| **Enlaces sin Obsidian** | Hoy "Guardar enlace" solo aparece con bóveda conectada. Una lista de enlaces dentro de la app, que se pueda mandar a Obsidian después. | 🟢 |
+| **Compartir varias imágenes** | "Compartir → Shoebox" acepta solo una imagen; aceptar varias (`SEND_MULTIPLE`) y texto. | 🟢 |
+| **Plantilla de nota de Obsidian** | Elegir el formato de la nota (frontmatter, etiquetas, dónde va el texto), con variables como `{{app}}`, `{{fecha}}`, `{{categoria}}`. | 🟡 |
+
+### Calidad continua
+
+- **Accesibilidad:** pasar TalkBack por todas las pantallas (hay 24 íconos sin descripción: revisar cuáles son decorativos), contraste en el modo oscuro, tamaños de toque de 48 dp, texto grande del sistema.
+- **Tests:** tests de DAO y búsqueda con Room en memoria (Robolectric), test de migración, y un test de interfaz de la bienvenida y el flujo de temporal.
+- **Obtainium:** el repo ya publica APK firmados por tags; documentar en el README cómo seguirlo con Obtainium para recibir actualizaciones sin Play (la app no puede buscar actualizaciones porque no tiene internet).
+
+### Para más adelante (necesita investigar)
+
+- **APK más liviano con modelos de Play Services:** usar la versión no incluida de ML Kit bajaría el APK de ~31 MB a unos 8 MB (estimado, hay que medirlo). Play Services descarga el modelo (la app sigue sin permiso de internet y nada sale del teléfono), pero depende de que Play Services esté y descargue el modelo la primera vez. Decidir si vale la pena.
+- **Búsqueda por significado:** encontrar "la captura del vuelo" aunque diga "boarding pass", con un modelo de texto pequeño en el teléfono. Pesa y hay que medirlo en el S24.
+- **Gemini Nano** para clasificar o resumir, cuando haya una API estable de imágenes en el S24.
+- **Fase 9 (Play)** sigue fuera hasta que lo pidas.
+
+### Decisiones que necesito de ti antes de implementar
+
+1. ¿Temporales por defecto para Meme y Web (7 días), o todo manual?
+2. ¿"Mantener" también pone el corazón de favorito en la Galería?
+3. ¿Vale la pena el APK liviano con modelos de Play Services, o se queda todo dentro de la app?
+4. Para gastos: ¿lista dentro de la app, nota en Obsidian, CSV, o varias?
+
 ## Decidido después
 
 - **Nombre: Shoebox** (2026-12-16), la caja donde guardas recibos, entradas y notas. Descartados por estar tomados: Snapsift, Shotbox, Tidyshot, ShotKeep, SnapSort, ScreenSift; Glean es una empresa conocida. Falta revisar Play e INAPI antes de publicar en Play.
