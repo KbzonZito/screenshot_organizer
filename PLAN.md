@@ -1,6 +1,6 @@
 # Shoebox: hoja de ruta
 
-> Estado: **Fases 0–8 hechas en local** (sin publicar; Play queda fuera) · Creado: 2026-12-15
+> Estado: **0.2.0 publicada en GitHub**; próximo objetivo: 1.0 (ver "Camino a 1.0") · Creado: 2026-12-15
 > Organizador de capturas de pantalla para Android. Detecta cada captura nueva, la lee (OCR), la clasifica sola y permite buscarla por el texto que contiene y por la app de origen. Además, las capturas temporales se van a la papelera solas, detecta duplicados y ofrece acciones rápidas (guardar el link, crear un evento, mandar a Obsidian). Todo local: nada sale del teléfono.
 
 Niveles de pensamiento (esfuerzo sugerido para Claude):
@@ -17,7 +17,7 @@ Niveles de pensamiento (esfuerzo sugerido para Claude):
 | Temporales | Al vencer van a la **papelera del sistema** (`createTrashRequest`), donde se pueden recuperar durante 30 días. Con el acceso especial "Gestión de multimedia" (`MANAGE_MEDIA`) no se pide confirmación cada vez. Sin ese acceso, se agrupan en un solo diálogo diario. |
 | Enlaces | Se agregan a una **nota de enlaces en Obsidian** (p. ej. `Enlaces.md`), escribiendo directo en la carpeta de la bóveda con SAF, igual que Pizarra. |
 | Obsidian | La app pide la carpeta de la bóveda una vez. Las notas nuevas copian la imagen a la carpeta de adjuntos y llevan el texto OCR, etiquetas y tu nota. Cubre también la idea "Captura + anotación → Obsidian". |
-| Modelo | Igual que Bookloft: repo público GPL-3.0 (cuenta KbzonZito), APK firmado en GitHub Releases por tags, gratis + Pro/propinas, Play más adelante. |
+| Modelo | **Solo GitHub y gratis para siempre, con donaciones** (decidido 2026-12-18). Repo público GPL-3.0 (cuenta KbzonZito), APK firmado en GitHub Releases por tags. Sin Pro, sin anuncios, sin Play. |
 | Firma | La misma clave de Bookloft: `~/.config/biblioteca/release.p12`, alias `biblioteca`, contraseña en `signing.env`. Se reutiliza `setup-signing.sh` con el repo nuevo. |
 | appId | `dev.martinvergara.capturas`, fijo aunque cambie el nombre visible. |
 | Idiomas | Inglés (por defecto) y español. Idioma por app (Android 13+) y selector en Ajustes. El OCR y los extractores funcionan en ambos idiomas. |
@@ -107,8 +107,8 @@ app/
 | 5 | **Acciones rápidas y Obsidian**: elegir bóveda (SAF), carpetas y plantilla de nota configurables, "Guardar link" → `Enlaces.md` (fecha, app, link a la captura), "Mandar a Obsidian" con nota e imagen en adjuntos, crear evento, abrir dirección en mapas, llamar/copiar; notificación al tomar la captura con las acciones según lo detectado; recibir imágenes por "Compartir" | 🟠 | Hecha (local) |
 | 6 | **Pulido y personalización**: una mano y mano dominante, densidad, animaciones, atrás predictivo, vibración, estados vacíos, primera apertura guiada, accesibilidad (TalkBack, contraste, tamaños de toque), rendimiento con 10 000+ capturas | 🟡 | Hecha en parte: mano dominante, columnas, animaciones, atrás predictivo, vibración, estados vacíos y bienvenida. Falta revisar TalkBack y probar con 10 000+ capturas |
 | 7 | **Extras**: widget "recién llegadas", mosaico de Ajustes rápidos "la próxima captura es temporal", clasificador opcional con Gemini Nano (ML Kit GenAI) si el S24 lo soporta, exportar/importar el índice (respaldo), estadísticas (apps que más capturas, espacio) | 🟡 | Hecha (local), salvo Gemini Nano: no hay API estable para clasificar imágenes en el S24, queda para después |
-| 8 | **Pro y propinas**: como Bookloft (Ko-fi en la versión de GitHub, Play Billing después); definir qué es Pro | 🟠 | Hecha sin bloqueos: enlace a Ko-fi en Ajustes, todo gratis. Candidatas a Pro: reglas y categorías propias, respaldo, widget y mosaico, estadísticas |
-| 9 | **Publicación en Play**: declarar el uso de `READ_MEDIA_IMAGES` (organizador de fotos es un caso de uso aceptado), ficha de privacidad "sin recopilación de datos" | 🟡 | Más adelante |
+| 8 | **Pro y propinas**: como Bookloft (Ko-fi en la versión de GitHub, Play Billing después); definir qué es Pro | 🟠 | Hecha: enlace a Ko-fi en Ajustes. Desde 2026-12-18 no hay Pro: todo es gratis para siempre |
+| 9 | **Publicación en Play**: declarar el uso de `READ_MEDIA_IMAGES` (organizador de fotos es un caso de uso aceptado), ficha de privacidad "sin recopilación de datos" | 🟡 | Descartada: la app queda solo en GitHub |
 
 Cada fase termina con un APK de prueba instalable y una entrada en el CHANGELOG. Las fases 1 y 4 se hacen en modo plan: la 1 fija el esquema de datos y la 4 borra archivos tuyos.
 
@@ -138,6 +138,7 @@ Cada fase termina con un APK de prueba instalable y una entrada en el CHANGELOG.
 | Tamaño del APK por los modelos incluidos | Solo el modelo Latin de OCR y el de etiquetas base (unos 10 MB en total); APK por ABI si hace falta |
 | La Galería y la app se desincronizan | Reconciliación por `getGeneration()` al abrir y en cada disparo; las capturas borradas fuera se quitan del índice |
 | Acceso parcial a fotos (Android 14) | Detectarlo y explicar cómo dar acceso completo |
+| Perder la clave de firma | Sin ella no se puede actualizar ni Shoebox ni Bookloft: respaldo en dos lugares fuera del Mac (lista F de la 1.0) |
 
 ## Después de 0.1.0: próximas versiones
 
@@ -200,14 +201,100 @@ Ya hay gente que puede tener 0.1.0 instalada: lo primero es poder cambiar la app
 
 - **Búsqueda por significado:** encontrar "la captura del vuelo" aunque diga "boarding pass", con un modelo de texto pequeño en el teléfono. Pesa y hay que medirlo en el S24.
 - **Gemini Nano** para clasificar o resumir, cuando haya una API estable de imágenes en el S24.
-- **Fase 9 (Play)** sigue fuera hasta que lo pidas.
+
+## Camino a 1.0 (solo GitHub, gratis, con donaciones)
+
+> Planeado el 2026-12-18. La 1.0 no es "más funciones": es la versión que se puede recomendar a otra persona sin explicarle nada, y que promete no romper lo que guarda.
+
+### Qué promete la 1.0
+
+1. **Actualizar nunca pierde datos.** Cada versión publicada se abre con la siguiente (test de migración por versión) y el respaldo de cualquier versión 1.x se importa en las siguientes.
+2. **La firma no cambia.** Toda 1.x se instala encima de la anterior. Perder la clave de Bookloft dejaría a todos sin actualizaciones: respaldarla (ver más abajo).
+3. **La privacidad se puede comprobar, no solo prometer.** Ver la decisión 1: hoy no se cumple del todo.
+4. **Todo gratis, sin anuncios ni rastreo.** Las donaciones no desbloquean nada.
+5. **Se entiende sola.** Bienvenida, ayuda y textos claros en inglés y español, sin tener que leer el README.
+
+### Decisiones antes de empezar
+
+| # | Tema | Opciones | Recomendación |
+| --- | --- | --- | --- |
+| 1 | **Modelos de ML Kit** | (a) Volver a los modelos **dentro del APK** (31 MB, solo 64 bits). (b) Seguir con Play Services (5,5 MB). (c) Publicar los dos APK. | **(a)**. En 0.2 pasamos a Play Services por el tamaño, pero Google dice que ML Kit [manda métricas de uso](https://developers.google.com/ml-kit/android-data-disclosure) (info del dispositivo, nombre del paquete, errores; nunca las imágenes ni el texto). Con los modelos dentro del APK y sin permiso de internet, eso no puede salir del teléfono. Con Play Services sí puede, porque Play Services sí tiene internet. "Nada sale del teléfono" es la razón de ser de Shoebox, y 31 MB en GitHub no es problema. (c) confunde a quien instala y complica Obtainium. |
+| 2 | **Dónde donar** | Ko-fi (ya está), GitHub Sponsors, PayPal | **Ko-fi + GitHub Sponsors.** Sponsors ya funciona en Chile, no cobra comisión en cuentas personales y aparece como botón "Sponsor" en el repo. PayPal sobra: Ko-fi ya lo acepta. |
+| 3 | **Cómo pedir donaciones** | Solo en Acerca de · un aviso único después de un tiempo · avisos periódicos | **Solo en Acerca de + una tarjeta única** en Inicio a los 30 días de uso con ≥100 capturas leídas ("¿Te sirve Shoebox? Es gratis y sin anuncios. Apoyar · No, gracias"). Nunca vuelve a aparecer. Nada de avisos repetidos. |
+| 4 | **Qué entra en la 1.0** | Todo lo de 0.3–0.5 · una selección | **Una selección** (ver "Alcance"). Lo demás sale en 1.1, 1.2… sin apuro. |
+| 5 | **Tiendas alternativas** | Solo GitHub · también IzzyOnDroid | **Solo GitHub + Obtainium para la 1.0.** F-Droid no acepta ML Kit (es código cerrado). IzzyOnDroid [tolera partes cerradas si son esenciales](https://izzyondroid.org/docs/general/AppInclusionPolicy/) y las marca: se puede pedir después de la 1.0. |
+
+### Alcance de la 1.0
+
+Versiones intermedias, igual que hasta ahora (cada una probada en el S24 y publicada):
+
+| Versión | Contenido |
+| --- | --- |
+| **0.3 rendimiento** | Todo lo de la tabla 0.3 (paginar, búsqueda sin tope, duplicados por partes, baseline profile, medir el backlog). Es requisito para la 1.0: quien la instale puede tener 20 000 capturas. |
+| **0.4 organizar** | "Por revisar" en Inicio, códigos QR, fechas en la búsqueda, densidad y disposición. *Después de 1.0:* búsquedas recientes, Mover a álbum. |
+| **0.5 acciones** | Recordarme esto, Gastos, Enlaces sin Obsidian, compartir varias imágenes. *Después de 1.0:* tapar datos, plantilla de nota de Obsidian. |
+| **0.9 candidata** | Sin funciones nuevas: todo lo de las listas de abajo. Se publica como *pre-release* en GitHub, se usa una o dos semanas en el S24 y solo se arreglan errores (0.9.1, 0.9.2…). |
+| **1.0.0** | La última 0.9.x sin errores abiertos que importen, con la versión cambiada. |
+
+### Lista para la 1.0
+
+**A. Privacidad y legal** 🟡
+- [ ] Aplicar la decisión 1. Si es (a): volver a los artefactos `com.google.mlkit:text-recognition` / `image-labeling`, el filtro `arm64-v8a` y las reglas de R8, y sacar `ModuleInstall` y la meta-data `DEPENDENCIES`. Probar el análisis en el APK de release.
+- [ ] `PRIVACY.md` (EN) y `PRIVACY.es.md`: qué lee la app, dónde queda (base de datos local), qué escribe en Obsidian (solo en la carpeta que eliges), qué se respalda (solo los ajustes van a la copia de Google, ya está así en `data_extraction_rules.xml`) y la ausencia de internet. Enlazada desde la app y el README.
+- [ ] Pantalla de **licencias de terceros** generada en la compilación (plugin AboutLibraries, sin internet) y aviso de los términos de ML Kit.
+- [ ] Revisar el nombre: buscar "Shoebox" en GitHub y en tiendas para no chocar con una app activa del mismo rubro. El appId no cambia.
+
+**B. Distribución en GitHub** 🟢
+- [ ] **README nuevo** en inglés (+ `README.es.md`): qué hace en una línea, 4–6 capturas de la app (claro y oscuro), funciones, "sin internet" explicado, instalación paso a paso (permitir fuentes desconocidas), Obtainium, verificación, donaciones, compilar, licencia.
+- [ ] **Obtainium:** enlace de "Agregar a Obtainium" (`obtainium://add/…`) y una sola APK por release para que no haya que filtrar.
+- [ ] **Verificar la descarga:** la huella SHA-256 del certificado (`d51e7975…91cc79`) en el README, el SHA-256 de cada APK en las notas de la release (CI) y la [procedencia firmada por GitHub](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) (`actions/attest-build-provenance`, gratis en repos públicos) para que cualquiera compruebe que el APK salió de este código.
+- [ ] `release.sh` y CI aceptan versiones de prueba (`0.9.0-rc.1` → *pre-release* en GitHub, que Obtainium ignora salvo que el usuario quiera betas).
+- [ ] Descripción, temas (`android`, `screenshots`, `ocr`, `privacy`, `material-you`) e imagen para compartir del repo en GitHub.
+
+**C. Donaciones** 🟢
+- [ ] Activar GitHub Sponsors en la cuenta KbzonZito (lo haces tú: pide cuenta bancaria y datos fiscales).
+- [ ] `.github/FUNDING.yml` con `github: KbzonZito` y `ko_fi: kbzonzito` (botón "Sponsor" en el repo).
+- [ ] En la app: "Apoyar Shoebox" en Acerca de con las dos opciones (abre el navegador; no hace falta internet en la app) y la tarjeta única de la decisión 3.
+- [ ] Revisar que `ko-fi.com/kbzonzito` sea la misma página de Bookloft, o crear una propia de Shoebox.
+- [ ] Texto en el README y en Acerca de: "Gratis, sin anuncios y sin rastreo. Si te sirve, puedes apoyarla."
+
+**D. Dentro de la app** 🟡
+- [ ] **Pantalla Acerca de:** versión, novedades, código fuente, privacidad, licencias, apoyar, "Buscar actualizaciones" (abre la página de releases en el navegador) y "Informar un problema".
+- [ ] **Novedades tras actualizar:** una hoja con la sección del CHANGELOG de esa versión, incluida en el APK (sin internet).
+- [ ] **Informar un problema sin internet:** si la app se cae, guardar el error en un archivo local. "Informar un problema" arma el texto (versión, Android, modelo, últimos errores; sin capturas ni texto OCR), lo muestra para revisarlo y abre un issue nuevo en GitHub o lo comparte.
+- [ ] **Ícono final:** adaptativo con versión monocromática (íconos temáticos de Android 13+), revisado en claro, oscuro y en tamaño chico.
+- [ ] Revisar todos los textos en inglés (que suenen naturales, no traducidos) y la bienvenida de punta a punta.
+
+**E. Calidad** 🟠
+- [ ] **S24 real** (sigue pendiente): nombres de One UI con tus capturas, captura con desplazamiento, carpetas reales, disparador con la app cerrada y ahorro de batería, `MANAGE_MEDIA` y papelera de la Galería de Samsung.
+- [ ] **Volumen:** script que carga 10 000 capturas sintéticas en un emulador; medir el arranque, el scroll, la búsqueda, el backlog completo y la batería en el S24 con un backlog real.
+- [ ] **Versiones de Android:** emuladores propios con API 31, 34, 36 y 37 (bienvenida, permisos, acceso parcial a fotos, papelera).
+- [ ] **Accesibilidad:** TalkBack en todas las pantallas, texto del sistema al 200 %, contraste en oscuro, toques de 48 dp.
+- [ ] **Tablet y plegable:** que la cuadrícula y el detalle se vean bien a lo ancho (sin rediseñar).
+- [ ] **Tests:** DAO y búsqueda con Room en memoria, respaldo de ida y vuelta (exportar → importar), un test de interfaz de la bienvenida y del flujo de temporal.
+- [ ] **Datos 1.0:** congelar el esquema de la base de datos y el formato del respaldo (con número de versión) en la 0.9; desde ahí, solo migraciones.
+
+**F. Repo y mantenimiento** 🟢
+- [ ] Plantillas de issues en inglés (error / idea) que piden versión, Android y modelo, y `SECURITY.md` (cómo avisar un problema de seguridad en privado).
+- [ ] `CONTRIBUTING.md` corto: compilar, estilo, traducciones (EN y ES a la par).
+- [ ] Renovate o Dependabot para dependencias, agrupadas y una vez al mes.
+- [ ] **Respaldo de la clave de firma:** `release.p12` y su contraseña guardados fuera del Mac en dos lugares (por ejemplo, el gestor de contraseñas y un disco externo cifrado). Es la misma clave de Bookloft: sin ella, ninguna de las dos apps puede volver a actualizarse.
+
+### Después de la 1.0
+
+- Versiones semánticas: 1.x.y nunca rompe datos; los parches salen cuando haga falta.
+- 1.1 y siguientes: lo que quedó fuera de 0.4 y 0.5, y "Para más adelante".
+- Pedir la entrada en IzzyOnDroid (decisión 5).
+- Traducciones de la comunidad con Hosted Weblate (gratis para proyectos libres), si alguien lo pide.
+- Anunciarla (Reddit r/androidapps, XDA): solo si y cuando quieras.
 
 ## Decidido después
 
 - **Nombre: Shoebox** (2026-12-16), la caja donde guardas recibos, entradas y notas. Descartados por estar tomados: Snapsift, Shotbox, Tidyshot, ShotKeep, SnapSort, ScreenSift; Glean es una empresa conocida. Falta revisar Play e INAPI antes de publicar en Play.
 - **Temporales: todo manual** (2026-12-16). Ninguna categoría nace temporal; se marca a mano, por categoría desde su pantalla o con el mosaico. Se descarta la sugerencia automática de 0.4.
 - **"Mantener" no toca la Galería** (2026-12-16): no pone el favorito.
-- **APK liviano con modelos de Play Services: sí** (2026-12-16). Entra en 0.2. Si Play Services no está o aún no baja el modelo, la captura queda pendiente y se reintenta, sin romper nada.
+- **APK liviano con modelos de Play Services: sí** (2026-12-16). Entra en 0.2. Si Play Services no está o aún no baja el modelo, la captura queda pendiente y se reintenta, sin romper nada. **Se revisa para la 1.0** (decisión 1): Play Services manda métricas de uso de ML Kit a Google.
+- **Solo GitHub, gratis para siempre, con donaciones** (2026-12-18). Sin Pro ni Play.
 - **Gastos** (decidido por Claude, 2026-12-16): de cada recibo se sacan comercio, total y fecha. Van a una pantalla "Gastos" dentro de la app con el total por mes y la lista de recibos (tocar abre la captura, se puede corregir el monto), y se exportan a CSV para una planilla. Sin nota de Obsidian: el CSV sirve para cualquier herramienta y evita otra plantilla que mantener.
 
 ## Pendiente de decidir
