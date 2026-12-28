@@ -294,7 +294,7 @@ Las tablas 0.4 y 0.5 de más arriba siguen siendo el detalle de cada función; *
 
 ## Estilo propio (0.4)
 
-> Propuesto el 2026-12-28, **falta elegir**. Shoebox usa hoy el Material 3 de fábrica y se ve igual que otras apps. Igual que Inkvault pasó a Tinta, le toca un estilo que salga de lo que hace: guardar papelitos en una caja.
+> **Elegido el 2026-12-28: A. La caja**, en su versión minimalista. Shoebox usa hoy el Material 3 de fábrica y se ve igual que otras apps. Igual que Inkvault pasó a Tinta, le toca un estilo que salga de lo que hace: guardar papelitos en una caja.
 
 Las tres opciones tienen maquetas de dos pantallas cada una (fuera del repo). La primera versión resultó recargada; estas son las **versiones minimalistas**: una idea y un solo color por opción.
 
@@ -304,7 +304,7 @@ Las tres opciones tienen maquetas de dos pantallas cada una (fuera del repo). La
 | **B. La boleta** | Una lista en letra de máquina sobre blanco, con el total al final y un borde cortado como único adorno. | La más sobria. Perfecta para Gastos. Se lee mejor que una cuadrícula. | Muestra 6 capturas por pantalla. Necesita buenos títulos, que sin IA salen de la primera línea leída. |
 | **C. Mesa de luz** | Capturas numeradas sobre gris claro. Un trazo rojo encierra lo guardado y tacha lo temporal; una lupa agranda lo detectado. | Muy densa. El estado se entiende de un vistazo. | Las marcas tapan un poco la captura, y tachar puede leerse como borrar. |
 
-**Recomendación: A, con lo mejor de las otras dos.** La caja como base, la boleta de B para la pantalla Gastos, y la lupa de C para mostrar en el detalle la fecha o el enlace detectado.
+**Se hace A.** B y C quedan como referencia. Propuesto, sin confirmar: usar la pantalla de Gastos de B (total en grande) y la lupa de C en el detalle, con los colores y la letra de A.
 
 ### Reglas
 
@@ -424,6 +424,8 @@ Las capturas viejas van por lotes (Message Batches), a mitad de precio y sin apu
 | **Tablet a dos columnas** | Cuadrícula a un lado y detalle al otro. | Después | 🟠 |
 
 ## Decidido después
+
+- **Estilo: La caja, minimalista** (2026-12-28). Se implementa en la 0.4.
 
 - **Nombre: Shoebox** (2026-12-16), la caja donde guardas recibos, entradas y notas. Descartados por estar tomados: Snapsift, Shotbox, Tidyshot, ShotKeep, SnapSort, ScreenSift; Glean es una empresa conocida. Falta revisar Play e INAPI antes de publicar en Play.
 - **Temporales: todo manual** (2026-12-16). Ninguna categoría nace temporal; se marca a mano, por categoría desde su pantalla o con el mosaico. Se descarta la sugerencia automática de 0.4.
