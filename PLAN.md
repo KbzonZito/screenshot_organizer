@@ -296,22 +296,23 @@ Las tablas 0.4 y 0.5 de más arriba siguen siendo el detalle de cada función; *
 
 > Propuesto el 2026-12-28, **falta elegir**. Shoebox usa hoy el Material 3 de fábrica y se ve igual que otras apps. Igual que Inkvault pasó a Tinta, le toca un estilo que salga de lo que hace: guardar papelitos en una caja.
 
-Las tres opciones tienen maquetas de dos pantallas cada una (fuera del repo).
+Las tres opciones tienen maquetas de dos pantallas cada una (fuera del repo). La primera versión resultó recargada; estas son las **versiones minimalistas**: una idea y un solo color por opción.
 
 | Opción | Idea | A favor | En contra |
 | --- | --- | --- | --- |
-| **A. La caja** | Las capturas son fotos impresas que asoman de una caja de zapatos. El frente de la caja es la zona del pulgar: la etiqueta es el buscador y debajo van las pestañas. Las categorías son separadores de cartulina. | Es el nombre de la app hecho pantalla. Lo principal queda abajo sin forzarlo. Se personaliza de forma natural: el color de tu caja. | Las fotos con borde y algo giradas ocupan más: caben menos por fila. |
-| **B. La boleta** | Todo es un rollo de boleta sobre papel de copia: una lista con hora, app y título, sellos para el estado y totales al final. | Muy reconocible. Perfecta para Gastos. Se lee mejor que una cuadrícula de miniaturas. | Es una lista: ves 4 capturas donde hoy ves 9. Necesita buenos títulos, que sin IA salen de la primera línea leída. |
-| **C. Mesa de luz** | Tiras de negativos sobre una mesa de luz. Un lápiz graso rojo encierra lo guardado y tacha lo temporal; una lupa agranda lo detectado. | La más densa (9 por pantalla). El estado se entiende de un vistazo. | Es de fotógrafos, no de recibos y chats. Las marcas tapan un poco la captura. |
+| **A. La caja** | Pantalla blanca y capturas rectas que se meten en un bloque de color liso: la caja. Ahí viven el buscador y las pestañas. Las categorías son carpetas dibujadas con una línea; solo la abierta lleva color. | Es el nombre de la app hecho pantalla. Lo principal queda abajo sin forzarlo. Se personaliza con una decisión: el color de tu caja. | El bloque de color ocupa la parte baja de la pantalla. |
+| **B. La boleta** | Una lista en letra de máquina sobre blanco, con el total al final y un borde cortado como único adorno. | La más sobria. Perfecta para Gastos. Se lee mejor que una cuadrícula. | Muestra 6 capturas por pantalla. Necesita buenos títulos, que sin IA salen de la primera línea leída. |
+| **C. Mesa de luz** | Capturas numeradas sobre gris claro. Un trazo rojo encierra lo guardado y tacha lo temporal; una lupa agranda lo detectado. | Muy densa. El estado se entiende de un vistazo. | Las marcas tapan un poco la captura, y tachar puede leerse como borrar. |
 
 **Recomendación: A, con lo mejor de las otras dos.** La caja como base, la boleta de B para la pantalla Gastos, y la lupa de C para mostrar en el detalle la fecha o el enlace detectado.
 
 ### Reglas
 
+- **Minimalista:** un solo color de acento, sin texturas, sombras ni giros. Lo más vistoso de cada pantalla son las capturas. Si un adorno no dice nada, se va.
 - El estilo es solo de la app: no toca los archivos ni la Galería.
 - No se pierde ninguna función ni ajuste. Material 3 sigue debajo (diálogos, hojas, campos, accesibilidad).
 - Inglés y español; claro, oscuro y sistema; contraste de 4.5:1 en cada combinación, comprobado con un test.
-- La captura se ve recta y entera al abrirla. El giro y el borde son solo de la cuadrícula, y se pueden apagar.
+- La captura se ve recta siempre, y entera al abrirla.
 - Con las animaciones del sistema apagadas, todo cambia sin movimiento.
 
 ### Personalización (la pestaña Ajustes pasa a ser Estilo, con Ajustes al final)
@@ -319,27 +320,26 @@ Las tres opciones tienen maquetas de dos pantallas cada una (fuera del repo).
 | Ajuste | Opciones |
 | --- | --- |
 | Color de la caja | Mostaza, tomate, azul, verde, rosa, negra y "Del sistema" (Material You) |
-| Interior | Papel blanco, papel de color, oscuro |
-| Capturas | Fotos sueltas (borde y giro), ordenadas (borde, sin giro) o a sangre (sin borde, la más densa) |
+| Interior | Blanco, gris claro, oscuro o negro |
+| Capturas | Separadas o pegadas (la más densa) |
 | Tamaño | 2, 3 o 4 por fila; compacta o cómoda |
-| Etiqueta | Impresa, a mano o cinta rotuladora |
 | Mano | Izquierda o derecha (ya existe) |
 | Conjuntos | 4 combinaciones listas y "Guardar la mía" |
 
 ### Movimiento con sentido
 
-- Una captura nueva **cae dentro** de la caja; una temporal lleva un clip con los días que le quedan.
+- Una captura nueva **cae dentro** de la caja; una temporal lleva una etiqueta con los días que le quedan.
 - Mandar a la papelera la **saca de la caja**; "Deshacer" la devuelve a su lugar.
 - Al abrir una categoría, su separador se adelanta y los demás bajan.
-- Al bajar por la cuadrícula la caja se encoge y deja solo la etiqueta; al subir, vuelve.
+- Al bajar por la cuadrícula la caja se encoge y deja solo el buscador; al subir, vuelve.
 
 ### Pasos
 
 | Paso | Contenido | Nivel |
 | --- | --- | --- |
 | 1 | **Base**: colores de caja, interior, letras y formas en el tema; ajustes nuevos y paso desde los actuales (el acento elegido va a la caja más cercana) | 🟠 |
-| 2 | **Caja e inicio**: frente con etiqueta y pestañas, cuadrícula de fotos, encogerse al bajar. Medir el scroll con 10 000 capturas: sombras y giros no pueden costar cuadros | 🔴 |
-| 3 | **Categorías, Temporales y Buscar** con separadores y clips | 🟠 |
+| 2 | **Caja e inicio**: bloque con buscador y pestañas, cuadrícula, encogerse al bajar. Medir el scroll con 10 000 capturas | 🟠 |
+| 3 | **Categorías, Temporales y Buscar** con carpetas y etiquetas de días | 🟠 |
 | 4 | **Detalle, hojas, diálogos y bienvenida** | 🟠 |
 | 5 | **Pestaña Estilo** con vista previa en vivo y conjuntos; incluida en el respaldo | 🟡 |
 | 6 | **Cierre**: ícono, widget, mosaico, notificación, arranque, TalkBack, letra al 200 %, capturas del README | 🟡 |
