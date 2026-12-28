@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.HourglassBottom
@@ -57,12 +58,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.compose.collectAsLazyPagingItems
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.index.Keep
 import dev.martinvergara.capturas.index.SearchFilter
 import dev.martinvergara.capturas.index.SearchQuery
-import dev.martinvergara.capturas.index.Thumb
 import dev.martinvergara.capturas.model.allCategories
 import dev.martinvergara.capturas.settings.LocalAppSettings
 import dev.martinvergara.capturas.ui.Navigator
@@ -70,22 +71,24 @@ import dev.martinvergara.capturas.ui.components.AppIcon
 import dev.martinvergara.capturas.ui.components.EmptyState
 import dev.martinvergara.capturas.ui.components.SelectionBar
 import dev.martinvergara.capturas.ui.components.ThumbGrid
+import dev.martinvergara.capturas.ui.components.ThumbPages
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class SearchViewModel : ViewModel() {
     private val dao = Graph.db.screenshots()
     val filter = MutableStateFlow(SearchFilter())
-    val results = filter.debounce(180).flatMapLatest { f ->
-        if (f.isEmpty) flowOf(null) else dao.searchThumbs(SearchQuery.build(f))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val pages = ThumbPages(
+        filter.debounce(180).map { if (it.isEmpty) null else SearchQuery.build(it) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null),
+        viewModelScope,
+    )
     val apps = dao.apps().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val custom = Graph.db.categories().custom().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 }
@@ -97,7 +100,8 @@ class SearchViewModel : ViewModel() {
 @Composable
 fun SearchScreen(initialApp: String?, navigator: Navigator, vm: SearchViewModel = viewModel()) {
     val filter by vm.filter.collectAsStateWithLifecycle()
-    val results by vm.results.collectAsStateWithLifecycle()
+    val items = vm.pages.items.collectAsLazyPagingItems()
+    val count by vm.pages.count.collectAsStateWithLifecycle()
     val apps by vm.apps.collectAsStateWithLifecycle()
     val custom by vm.custom.collectAsStateWithLifecycle()
     val settings = LocalAppSettings.current
@@ -116,20 +120,20 @@ fun SearchScreen(initialApp: String?, navigator: Navigator, vm: SearchViewModel 
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            val list = results
+            val found = count
             when {
-                list == null -> EmptyHint(stringResource(R.string.search_start))
-                list.isEmpty() -> EmptyState(Icons.Outlined.SearchOff, stringResource(R.string.search_nothing), stringResource(R.string.search_nothing_body))
+                found == null -> EmptyHint(stringResource(R.string.search_start))
+                found == 0 -> EmptyState(Icons.Outlined.SearchOff, stringResource(R.string.search_nothing), stringResource(R.string.search_nothing_body))
                 else -> ThumbGrid(
-                    thumbs = list,
+                    items = items,
                     columns = settings.gridColumns,
                     selected = selected,
-                    onOpen = { t -> keyboard?.hide(); navigator.openScreenshot(t.id, "search:${filter.text}", list.map(Thumb::id)) },
+                    onOpen = { t -> keyboard?.hide(); vm.pages.open(navigator, t.id, "search:${filter.text}") },
                     onToggle = { t -> selected = if (t.id in selected) selected - t.id else selected + t.id },
                     modifier = Modifier.statusBarsPadding(),
                     header = {
                         Text(
-                            pluralStringResource(R.plurals.results, list.size, list.size),
+                            pluralStringResource(R.plurals.results, found, found),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(4.dp),
@@ -149,6 +153,9 @@ fun SearchScreen(initialApp: String?, navigator: Navigator, vm: SearchViewModel 
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        if (filter.text.isNotBlank()) {
+                            Toggle(filter.bestFirst, R.string.search_best_first, Icons.AutoMirrored.Outlined.Sort) { update { it.copy(bestFirst = !it.bestFirst) } }
+                        }
                         Toggle(filter.keep == Keep.TEMPORARY, R.string.filter_temporary, Icons.Outlined.HourglassBottom) {
                             update { it.copy(keep = if (it.keep == Keep.TEMPORARY) null else Keep.TEMPORARY) }
                         }

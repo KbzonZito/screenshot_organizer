@@ -127,6 +127,7 @@
 
     <!-- Search -->
     <string name="search_start">Type words you remember, or pick a filter</string>
+    <string name="search_best_first">Best matches first</string>
     <string name="search_nothing">Nothing found</string>
     <string name="search_nothing_body">Try fewer words or remove a filter.</string>
     <string name="filter_temporary">Temporary</string>

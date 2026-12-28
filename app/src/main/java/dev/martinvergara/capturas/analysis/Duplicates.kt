@@ -2,6 +2,7 @@ package dev.martinvergara.capturas.analysis
 
 import dev.martinvergara.capturas.index.HashRow
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 /** A set of screenshots that look the same. [keep] is the suggested one to keep; the rest can go. */
 data class DuplicateGroup(val keep: HashRow, val others: List<HashRow>, val exact: Boolean) {
@@ -16,7 +17,7 @@ data class DuplicateGroup(val keep: HashRow, val others: List<HashRow>, val exac
  */
 object Duplicates {
     const val NEAR_BITS = 5
-    private val windowMs = TimeUnit.HOURS.toMillis(36)
+    val windowMs = TimeUnit.HOURS.toMillis(36)
 
     fun group(rows: List<HashRow>): List<DuplicateGroup> {
         val parent = IntArray(rows.size) { it }
@@ -51,12 +52,21 @@ object Duplicates {
             }
         }
 
-        return rows.indices.groupBy(::find).values.filter { it.size > 1 }.map { idx ->
-            val members = idx.map { rows[it] }
-            // Keep the newest: it is usually the most complete (scrolled further, loaded fully)
-            val keep = members.maxWith(compareBy<HashRow> { it.width.toLong() * it.height }.thenBy { it.dateTaken })
-            val exact = members.all { it.dHash == keep.dHash }
-            DuplicateGroup(keep, members.filter { it.id != keep.id }.sortedByDescending { it.dateTaken }, exact)
-        }.sortedByDescending { it.keep.dateTaken }
+        return rows.indices.groupBy(::find).values.filter { it.size > 1 }
+            .map { idx -> describe(idx.map { rows[it] }) }
+            .sortedByDescending { it.keep.dateTaken }
+    }
+
+    /** Whether [group] would join these two directly. */
+    fun match(a: HashRow, b: HashRow): Boolean =
+        a.width == b.width && a.height == b.height &&
+            (a.dHash == b.dHash || (abs(a.dateTaken - b.dateTaken) <= windowMs && DHash.distance(a.dHash, b.dHash) <= NEAR_BITS))
+
+    /** A group from its members (two or more): which one to keep, and whether they are all the same picture. */
+    fun describe(members: List<HashRow>): DuplicateGroup {
+        // Keep the newest: it is usually the most complete (scrolled further, loaded fully)
+        val keep = members.maxWith(compareBy<HashRow> { it.width.toLong() * it.height }.thenBy { it.dateTaken }.thenBy { it.id })
+        val exact = members.all { it.dHash == keep.dHash }
+        return DuplicateGroup(keep, members.filter { it.id != keep.id }.sortedByDescending { it.dateTaken }, exact)
     }
 }

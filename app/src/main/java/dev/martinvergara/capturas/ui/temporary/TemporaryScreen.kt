@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,11 +31,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.compose.collectAsLazyPagingItems
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
-import dev.martinvergara.capturas.analysis.DuplicateGroup
-import dev.martinvergara.capturas.index.Thumb
+import dev.martinvergara.capturas.index.ThumbQuery
+import dev.martinvergara.capturas.index.expiredNow
 import dev.martinvergara.capturas.settings.LocalAppSettings
 import dev.martinvergara.capturas.ui.DuplicatesRoute
 import dev.martinvergara.capturas.ui.Navigator
@@ -44,25 +47,32 @@ import dev.martinvergara.capturas.ui.components.EmptyState
 import dev.martinvergara.capturas.ui.components.SelectionBar
 import dev.martinvergara.capturas.ui.components.TabPage
 import dev.martinvergara.capturas.ui.components.ThumbGrid
+import dev.martinvergara.capturas.ui.components.ThumbPages
 import dev.martinvergara.capturas.ui.components.rememberTrash
-import dev.martinvergara.capturas.ui.duplicates.findDuplicates
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+
+class TemporaryViewModel : ViewModel() {
+    val pages = ThumbPages(ThumbQuery.TEMPORARY, viewModelScope)
+    val expired = Graph.db.screenshots().expiredNow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val duplicates = Graph.duplicates.groups().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+}
 
 /** Cleanup: temporary screenshots by expiry date, expired ones to the trash, and duplicates. */
 @Composable
-fun TemporaryScreen(navigator: Navigator) {
+fun TemporaryScreen(navigator: Navigator, vm: TemporaryViewModel = viewModel()) {
     val context = LocalContext.current
-    val thumbs by Graph.db.screenshots().temporary().collectAsStateWithLifecycle(null)
+    val items = vm.pages.items.collectAsLazyPagingItems()
+    val total by vm.pages.count.collectAsStateWithLifecycle()
+    val expired by vm.expired.collectAsStateWithLifecycle()
+    val duplicates by vm.duplicates.collectAsStateWithLifecycle()
     val settings = LocalAppSettings.current
     var selected by rememberSaveable { mutableStateOf(emptySet<Long>()) }
-    var duplicates by androidx.compose.runtime.remember { mutableStateOf<List<DuplicateGroup>?>(null) }
-    LaunchedEffect(Unit) { duplicates = findDuplicates() }
     val trash = rememberTrash()
     BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
 
-    val list = thumbs ?: return
-    val now = System.currentTimeMillis()
-    val expired = list.filter { (it.expiresAt ?: Long.MAX_VALUE) <= now }
+    val count = total ?: return
 
     Column(Modifier.fillMaxSize()) {
         val header: @Composable () -> Unit = {
@@ -73,7 +83,7 @@ fun TemporaryScreen(navigator: Navigator) {
                         title = pluralStringResource(R.plurals.expired_count, expired.size, expired.size),
                         body = stringResource(R.string.expired_body),
                         action = stringResource(R.string.move_to_trash),
-                        onClick = { trash(expired.map(Thumb::id)) },
+                        onClick = { trash(expired) },
                     )
                 }
                 duplicates?.takeIf { it.isNotEmpty() }?.let { groups ->
@@ -84,7 +94,7 @@ fun TemporaryScreen(navigator: Navigator) {
                         onClick = { navigator.open(DuplicatesRoute) },
                     )
                 }
-                if (list.isNotEmpty()) {
+                if (count > 0) {
                     Text(
                         stringResource(R.string.temporary_list_hint, settings.temporaryDays),
                         style = MaterialTheme.typography.bodyMedium,
@@ -93,7 +103,7 @@ fun TemporaryScreen(navigator: Navigator) {
                 }
             }
         }
-        if (list.isEmpty()) {
+        if (count == 0) {
             TabPage(stringResource(R.string.temporary_title), Modifier.weight(1f)) {
                 duplicates?.takeIf { it.isNotEmpty() }?.let { groups ->
                     Card(
@@ -111,11 +121,10 @@ fun TemporaryScreen(navigator: Navigator) {
             }
         } else {
             ThumbGrid(
-                thumbs = list,
+                items = items,
                 columns = settings.gridColumns,
                 selected = selected,
-                groupByDay = false,
-                onOpen = { t -> navigator.openScreenshot(t.id, "temporary", list.map(Thumb::id)) },
+                onOpen = { t -> vm.pages.open(navigator, t.id, "temporary") },
                 onToggle = { t -> selected = if (t.id in selected) selected - t.id else selected + t.id },
                 modifier = Modifier.weight(1f),
                 header = header,

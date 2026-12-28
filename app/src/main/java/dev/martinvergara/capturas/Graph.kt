@@ -7,6 +7,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
 import coil3.request.crossfade
+import dev.martinvergara.capturas.analysis.DuplicateIndex
 import dev.martinvergara.capturas.index.AppDatabase
 import dev.martinvergara.capturas.media.InstalledApps
 import dev.martinvergara.capturas.media.MediaIndex
@@ -20,7 +21,8 @@ object Graph {
     val db by lazy { AppDatabase.create(app) }
     val settings by lazy { SettingsRepository(app) }
     val installedApps by lazy { InstalledApps(app) }
-    val mediaIndex by lazy { MediaIndex(app, db.screenshots(), installedApps) }
+    val duplicates by lazy { DuplicateIndex(db) }
+    val mediaIndex by lazy { MediaIndex(app, db.screenshots(), duplicates, installedApps) }
 
     fun init(context: Context) {
         app = context.applicationContext

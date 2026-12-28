@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
+import dev.martinvergara.capturas.analysis.DuplicateIndex
 import dev.martinvergara.capturas.index.Analysis
 import dev.martinvergara.capturas.index.MediaFields
 import dev.martinvergara.capturas.index.Screenshot
@@ -29,7 +30,7 @@ data class SyncResult(val added: List<Long>, val changed: List<Long>, val remove
  * column) and compares generations: new rows are inserted, edited ones refreshed and queued for
  * analysis again, and the ones deleted from the Gallery leave the index.
  */
-class MediaIndex(private val context: Context, private val dao: ScreenshotDao, private val apps: InstalledApps) {
+class MediaIndex(private val context: Context, private val dao: ScreenshotDao, private val duplicates: DuplicateIndex, private val apps: InstalledApps) {
     private val mutex = Mutex()
 
     suspend fun sync(extraFolders: List<String> = emptyList()): SyncResult = mutex.withLock {
@@ -49,7 +50,7 @@ class MediaIndex(private val context: Context, private val dao: ScreenshotDao, p
                     dao.markPending(chunk.map { it.id })
                 }
             }
-            gone.chunked(500).forEach { dao.deleteIds(it) }
+            if (gone.isNotEmpty()) duplicates.delete(gone.toList())
 
             // A first sync finds the whole history: nothing in it is "fresh"
             val fresh = if (known.isEmpty()) emptyList() else added.filter { now - it.dateTaken < FRESH_MS }.map { it.id }

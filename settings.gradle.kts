@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Shoebox"
 include(":app")
+include(":baselineprofile")

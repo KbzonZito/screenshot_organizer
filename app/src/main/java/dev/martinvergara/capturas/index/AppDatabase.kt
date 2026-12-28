@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [Screenshot::class, ScreenshotFts::class, Found::class, CustomCategory::class, CategoryPrefs::class, Rule::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {

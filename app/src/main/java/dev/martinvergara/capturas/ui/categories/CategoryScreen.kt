@@ -38,29 +38,39 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.compose.collectAsLazyPagingItems
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.index.CategoryPrefs
-import dev.martinvergara.capturas.index.Thumb
+import dev.martinvergara.capturas.index.ThumbQuery
 import dev.martinvergara.capturas.model.CategoryIcon
 import dev.martinvergara.capturas.model.CategoryKey
 import dev.martinvergara.capturas.model.categoryInfo
 import dev.martinvergara.capturas.settings.LocalAppSettings
-import dev.martinvergara.capturas.ui.components.HandRow
 import dev.martinvergara.capturas.ui.Navigator
 import dev.martinvergara.capturas.ui.components.CategoryEditor
+import dev.martinvergara.capturas.ui.components.HandRow
 import dev.martinvergara.capturas.ui.components.SelectionBar
 import dev.martinvergara.capturas.ui.components.ThumbGrid
+import dev.martinvergara.capturas.ui.components.ThumbPages
 import kotlinx.coroutines.launch
 
 private val TEMPORARY_OPTIONS = listOf(null, 1, 3, 7, 30)
 
+class CategoryViewModel(key: String) : ViewModel() {
+    val pages = ThumbPages(ThumbQuery.category(key), viewModelScope)
+}
+
 /** One category: its screenshots and its settings (temporary by default, rename, delete). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CategoryScreen(key: String, navigator: Navigator) {
-    val thumbs by Graph.db.screenshots().thumbsInCategory(key).collectAsStateWithLifecycle(null)
+fun CategoryScreen(key: String, navigator: Navigator, vm: CategoryViewModel = viewModel(key = key) { CategoryViewModel(key) }) {
+    val items = vm.pages.items.collectAsLazyPagingItems()
+    val count by vm.pages.count.collectAsStateWithLifecycle()
     val custom by Graph.db.categories().custom().collectAsStateWithLifecycle(emptyList())
     val prefs by Graph.db.categories().prefs().collectAsStateWithLifecycle(emptyList())
     val info = categoryInfo(key, custom)
@@ -75,10 +85,10 @@ fun CategoryScreen(key: String, navigator: Navigator) {
 
     Column(Modifier.fillMaxSize()) {
         ThumbGrid(
-            thumbs = thumbs.orEmpty(),
+            items = items,
             columns = settings.gridColumns,
             selected = selected,
-            onOpen = { t -> navigator.openScreenshot(t.id, "category:$key", thumbs.orEmpty().map(Thumb::id)) },
+            onOpen = { t -> vm.pages.open(navigator, t.id, "category:$key") },
             onToggle = { t -> selected = if (t.id in selected) selected - t.id else selected + t.id },
             modifier = Modifier.weight(1f),
             header = {
@@ -87,9 +97,9 @@ fun CategoryScreen(key: String, navigator: Navigator) {
                         info?.let { Icon(it.icon, null, Modifier.size(28.dp).padding(end = 8.dp)) }
                         Text(info?.name ?: "", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    thumbs?.let {
+                    count?.let {
                         Text(
-                            pluralStringResource(R.plurals.screenshot_count, it.size, it.size),
+                            pluralStringResource(R.plurals.screenshot_count, it, it),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

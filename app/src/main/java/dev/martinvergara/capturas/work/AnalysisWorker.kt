@@ -1,6 +1,7 @@
 package dev.martinvergara.capturas.work
 
 import android.content.Context
+import androidx.room.withTransaction
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -8,16 +9,17 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import dev.martinvergara.capturas.Graph
 import com.google.mlkit.common.MlKitException
+import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.analysis.Analyzer
 import dev.martinvergara.capturas.extras.RecentWidget
 import dev.martinvergara.capturas.index.Analysis
 import dev.martinvergara.capturas.index.Keep
 import dev.martinvergara.capturas.index.Screenshot
 import dev.martinvergara.capturas.media.MediaIndex
-import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 
 /**
  * Analyzes screenshots waiting in the index, newest first. Fresh screenshots (just taken) come in
@@ -38,7 +40,9 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val fresh = inputData.getLongArray(KEY_FRESH)?.toList().orEmpty()
             if (fresh.isNotEmpty()) {
                 dao.getAll(fresh).filter { it.analysisState == Analysis.PENDING }.forEach { shot ->
-                    val done = analyzeOne(analyzer, shot) ?: return@forEach
+                    save(listOf(read(analyzer, shot) ?: return@forEach))
+                    // Read back: the user may have sorted or kept it while it was being analyzed
+                    val done = dao.get(shot.id) ?: return@forEach
                     AfterAnalysis.onFresh(applicationContext, done)
                 }
             }
@@ -47,7 +51,10 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     // Screenshots taken in the last minutes belong to the fresh worker, running alongside
                     val batch = dao.pendingTakenBefore(20, System.currentTimeMillis() - MediaIndex.FRESH_MS)
                     if (batch.isEmpty()) break
-                    batch.forEach { if (!isStopped) analyzeOne(analyzer, it) }
+                    // Saved a few at a time: every save makes the lists on screen load again
+                    batch.chunked(10).forEach { some ->
+                        if (!isStopped) save(some.mapNotNull { if (isStopped) null else read(analyzer, it) })
+                    }
                 }
                 // Out of time with work left: continue in a new run instead of hitting WorkManager's limit
                 if (dao.pendingCount() > 0 && !isStopped) {
@@ -60,22 +67,31 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         return Result.success()
     }
 
-    private suspend fun analyzeOne(analyzer: Analyzer, shot: Screenshot): Screenshot? {
+    private suspend fun read(analyzer: Analyzer, shot: Screenshot): Analyzer.Result? {
         val dao = Graph.db.screenshots()
-        val rules = Graph.db.categories().enabledRules()
         return try {
-            val result = analyzer.analyze(shot, rules)
-            dao.saveAnalysis(result.screenshot, result.found)
-            result.screenshot
+            analyzer.analyze(shot, Graph.db.categories().enabledRules())
+        } catch (e: CancellationException) {
+            throw e // stopped by the system, not a bad file: it stays pending
         } catch (e: MlKitException) {
             // The model went missing or is busy: keep it pending for the next run
-            if (e.errorCode == MlKitException.UNAVAILABLE) return null
-            dao.update(shot.copy(analysisState = Analysis.FAILED))
+            if (e.errorCode != MlKitException.UNAVAILABLE) dao.setAnalysisState(shot.id, Analysis.FAILED)
             null
         } catch (e: Exception) {
             // Deleted meanwhile, unreadable or corrupt: don't retry forever
-            dao.update(shot.copy(analysisState = Analysis.FAILED))
+            dao.setAnalysisState(shot.id, Analysis.FAILED)
             null
+        }
+    }
+
+    private suspend fun save(results: List<Analyzer.Result>) {
+        if (results.isEmpty()) return
+        val dao = Graph.db.screenshots()
+        Graph.db.withTransaction {
+            results.forEach { result ->
+                // Gone from the index while it was being read: there is nothing to save it on
+                if (dao.saveAnalysis(result.screenshot, result.found)) Graph.duplicates.place(result.screenshot.id)
+            }
         }
     }
 

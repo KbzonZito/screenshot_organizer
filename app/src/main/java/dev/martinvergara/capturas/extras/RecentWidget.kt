@@ -16,7 +16,6 @@ import dev.martinvergara.capturas.work.NewScreenshotNotification
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Home screen widget with the three latest screenshots; each opens in the app. */
@@ -44,7 +43,7 @@ class RecentWidget : AppWidgetProvider() {
         }
 
         private suspend fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
-            val latest = Graph.db.screenshots().thumbs().first().take(3)
+            val latest = Graph.db.screenshots().latest(3)
             val views = RemoteViews(context.packageName, R.layout.widget_recent)
             views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_title))
             val openApp = PendingIntent.getActivity(

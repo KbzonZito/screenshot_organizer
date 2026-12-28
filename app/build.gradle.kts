@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.baselineprofile)
 }
 
 val appVersion = providers.gradleProperty("appVersion").get()
@@ -104,6 +105,8 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+    implementation(libs.room.paging)
+    implementation(libs.paging.compose)
     implementation(libs.work.runtime)
     implementation(libs.coil.compose)
     implementation(libs.mlkit.text)
@@ -111,6 +114,8 @@ dependencies {
     implementation(libs.play.services.base)
     implementation(libs.coroutines.play)
     implementation(libs.documentfile)
+    implementation(libs.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.room.testing)

@@ -122,6 +122,7 @@
 
     <!-- Búsqueda -->
     <string name="search_start">Escribe palabras que recuerdes o elige un filtro</string>
+    <string name="search_best_first">Mejores primero</string>
     <string name="search_nothing">No se encontró nada</string>
     <string name="search_nothing_body">Prueba con menos palabras o quita un filtro.</string>
     <string name="filter_temporary">Temporales</string>

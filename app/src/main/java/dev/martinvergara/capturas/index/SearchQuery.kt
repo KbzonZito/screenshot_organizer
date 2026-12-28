@@ -1,6 +1,5 @@
 package dev.martinvergara.capturas.index
 
-import androidx.sqlite.db.SimpleSQLiteQuery
 import dev.martinvergara.capturas.analysis.fold
 
 /** What the user is looking for: words plus filters. */
@@ -15,24 +14,26 @@ data class SearchFilter(
     /** Inclusive epoch millis range on dateTaken. */
     val from: Long? = null,
     val until: Long? = null,
+    /** Whole-word matches first, instead of newest first. Only means something with [text]. */
+    val bestFirst: Boolean = false,
 ) {
     val isEmpty get() = text.isBlank() && category == null && app == null && keep == null && !hasLink && !hasDate && !hasPlace && from == null && until == null
 }
 
 object SearchQuery {
-    private const val COLUMNS = "id, dateTaken, width, height, sourceApp, sourcePackage, category, keepState, expiresAt, analysisState"
-
     /**
      * FTS expression: every word must appear, each as a prefix ("recib" finds "recibo").
      * Accents are folded here and by the table's tokenizer, so "direccion" finds "Dirección".
      */
-    fun match(text: String): String? {
-        val words = fold(text).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
-        if (words.isEmpty()) return null
-        return words.joinToString(" ") { "$it*" }
-    }
+    fun match(text: String): String? = words(text)?.joinToString(" ") { "$it*" }
 
-    fun build(f: SearchFilter): SimpleSQLiteQuery {
+    /** Same words, but whole. Quoted, so that a typed "OR" stays a word and not an operator. */
+    fun matchWhole(text: String): String? = words(text)?.joinToString(" ") { "\"$it\"" }
+
+    private fun words(text: String): List<String>? =
+        fold(text).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.takeIf { it.isNotEmpty() }
+
+    fun build(f: SearchFilter): ThumbQuery {
         val where = ArrayList<String>()
         val args = ArrayList<Any>()
         match(f.text)?.let {
@@ -47,11 +48,13 @@ object SearchQuery {
         if (f.hasPlace) where += "hasPlace = 1"
         f.from?.let { where += "dateTaken >= ?"; args += it }
         f.until?.let { where += "dateTaken <= ?"; args += it }
-        val sql = buildString {
-            append("SELECT $COLUMNS FROM screenshots")
-            if (where.isNotEmpty()) append(" WHERE ").append(where.joinToString(" AND "))
-            append(" ORDER BY dateTaken DESC LIMIT 2000")
-        }
-        return SimpleSQLiteQuery(sql, args.toTypedArray())
+        val whole = if (f.bestFirst) matchWhole(f.text) else null
+        val condition = where.joinToString(" AND ").ifEmpty { null }
+        if (whole == null) return ThumbQuery(condition, args)
+        return ThumbQuery(
+            condition, args,
+            order = "(id IN (SELECT rowid FROM screenshots_fts WHERE screenshots_fts MATCH ?)) DESC, ${ThumbQuery.BY_DATE}",
+            orderArgs = listOf(whole),
+        )
     }
 }

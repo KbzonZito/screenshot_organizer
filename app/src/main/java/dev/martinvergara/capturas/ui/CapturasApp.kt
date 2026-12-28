@@ -1,5 +1,6 @@
 package dev.martinvergara.capturas.ui
 
+import android.provider.MediaStore
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -12,25 +13,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import dev.martinvergara.capturas.settings.AppSettings
-import android.provider.MediaStore
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.martinvergara.capturas.Graph
+import dev.martinvergara.capturas.settings.AppSettings
 import dev.martinvergara.capturas.ui.categories.CategoryScreen
 import dev.martinvergara.capturas.ui.categories.RulesScreen
 import dev.martinvergara.capturas.ui.components.TrashUndoHost
 import dev.martinvergara.capturas.ui.components.rememberTrash
-import androidx.navigation3.runtime.NavBackStack
 import dev.martinvergara.capturas.ui.detail.DetailScreen
 import dev.martinvergara.capturas.ui.duplicates.DuplicatesScreen
 import dev.martinvergara.capturas.ui.search.SearchScreen
@@ -76,7 +76,8 @@ class Navigator(private val backStack: MutableList<NavKey>) {
 
     fun openScreenshot(id: Long, listKey: String, ids: List<Long>) {
         BrowseLists.put(listKey, ids)
-        backStack.add(DetailRoute(id, listKey))
+        // The list is read before opening, so a quick double tap gets here twice
+        if (backStack.lastOrNull() !is DetailRoute) backStack.add(DetailRoute(id, listKey))
     }
 
     fun back() {

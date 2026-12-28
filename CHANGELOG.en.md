@@ -4,6 +4,12 @@ English version of [CHANGELOG.md](CHANGELOG.md): keep both with the same version
 
 ## [Unreleased]
 
+- Ready for thousands of screenshots: Home, categories, temporary and search load in parts as you scroll, instead of keeping the whole list in memory.
+- Search no longer stops at 2000 results, and "Best matches first" puts screenshots with the whole word on top.
+- Duplicates are found as each screenshot is read: the screen opens right away and updates on its own.
+- Fixed: if you marked a screenshot while the app was reading it, its category, note or state could be lost.
+- Each tab remembers how far you had scrolled.
+
 ## [0.2.0] - 2026-12-16
 
 - Much lighter APK (5.5 MB instead of 31 MB): Google Play services downloads the text and label models, and the app still has no internet permission. Until the model is there, screenshots stay pending.

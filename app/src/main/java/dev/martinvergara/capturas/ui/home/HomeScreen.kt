@@ -41,9 +41,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.compose.collectAsLazyPagingItems
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
-import dev.martinvergara.capturas.index.Thumb
+import dev.martinvergara.capturas.index.ThumbQuery
 import dev.martinvergara.capturas.index.Totals
 import dev.martinvergara.capturas.settings.LocalAppSettings
 import dev.martinvergara.capturas.ui.Navigator
@@ -51,6 +52,7 @@ import dev.martinvergara.capturas.ui.components.EmptyState
 import dev.martinvergara.capturas.ui.components.SelectionBar
 import dev.martinvergara.capturas.ui.components.TabPage
 import dev.martinvergara.capturas.ui.components.ThumbGrid
+import dev.martinvergara.capturas.ui.components.ThumbPages
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -58,7 +60,7 @@ import kotlinx.coroutines.launch
 
 class HomeViewModel : ViewModel() {
     private val dao = Graph.db.screenshots()
-    val thumbs: StateFlow<List<Thumb>?> = dao.thumbs().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val pages = ThumbPages(ThumbQuery.ALL, viewModelScope)
     val totals: StateFlow<Totals?> = dao.totals().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun setColumns(columns: Int) {
@@ -68,17 +70,17 @@ class HomeViewModel : ViewModel() {
 
 @Composable
 fun HomeScreen(navigator: Navigator, onSearch: () -> Unit, vm: HomeViewModel = viewModel()) {
-    val thumbs by vm.thumbs.collectAsStateWithLifecycle()
+    val items = vm.pages.items.collectAsLazyPagingItems()
     val totals by vm.totals.collectAsStateWithLifecycle()
     val settings = LocalAppSettings.current
     var selected by rememberSaveable { mutableStateOf(emptySet<Long>()) }
     BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
 
     Column(Modifier.fillMaxSize()) {
-        val list = thumbs
+        val count = totals?.count
         when {
-            list == null -> Spacer(Modifier.weight(1f))
-            list.isEmpty() -> TabPage(stringResource(R.string.home_title), Modifier.weight(1f)) {
+            count == null -> Spacer(Modifier.weight(1f))
+            count == 0 -> TabPage(stringResource(R.string.home_title), Modifier.weight(1f)) {
                 EmptyState(
                     icon = Icons.Outlined.Screenshot,
                     title = stringResource(R.string.home_empty_title),
@@ -86,10 +88,10 @@ fun HomeScreen(navigator: Navigator, onSearch: () -> Unit, vm: HomeViewModel = v
                 )
             }
             else -> ThumbGrid(
-                thumbs = list,
+                items = items,
                 columns = settings.gridColumns,
                 selected = selected,
-                onOpen = { t -> navigator.openScreenshot(t.id, "home", list.map { it.id }) },
+                onOpen = { t -> vm.pages.open(navigator, t.id, "home") },
                 onToggle = { t -> selected = if (t.id in selected) selected - t.id else selected + t.id },
                 onColumnsChange = vm::setColumns,
                 modifier = Modifier.weight(1f),

@@ -68,8 +68,10 @@ fun TrashUndoHost(content: @Composable () -> Unit) {
         scope.launch {
             val now = System.currentTimeMillis()
             val dao = Graph.db.screenshots()
-            dao.insertAll(rows.shots.map { if (it.keepState == Keep.TEMPORARY && (it.expiresAt ?: Long.MAX_VALUE) <= now) it.copy(keepState = Keep.KEPT, expiresAt = null) else it })
+            // Groups may have changed since: place() below works them out again
+            dao.insertAll(rows.shots.map { it.copy(dupGroup = null) }.map { if (it.keepState == Keep.TEMPORARY && (it.expiresAt ?: Long.MAX_VALUE) <= now) it.copy(keepState = Keep.KEPT, expiresAt = null) else it })
             dao.insertFound(rows.found)
+            rows.shots.forEach { Graph.duplicates.place(it.id) }
             Jobs.syncAndQueue(context)
         }
     }

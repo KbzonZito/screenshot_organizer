@@ -20,8 +20,10 @@ import dev.martinvergara.capturas.analysis.Classifier
 import dev.martinvergara.capturas.analysis.FoundType
 import dev.martinvergara.capturas.analysis.OcrLines
 import dev.martinvergara.capturas.analysis.Signals
-import kotlinx.coroutines.flow.first
+import dev.martinvergara.capturas.index.Rule
+import dev.martinvergara.capturas.index.Screenshot
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
 
 /**
  * Daily check of temporary screenshots. Moving files to the trash needs an activity (the system
@@ -78,7 +80,13 @@ class CleanupWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 object Reclassify {
     /** Runs once after an update that changed the classifier. */
     suspend fun upgradeIfNeeded() {
-        if (Graph.settings.settings.first().classifierVersion >= Classifier.VERSION) return
+        val settings = Graph.settings.settings.first()
+        // Indexes from before 0.3 have hashes but no stored groups
+        if (!settings.duplicatesGrouped) {
+            Graph.duplicates.rebuild()
+            Graph.settings.update { it.copy(duplicatesGrouped = true) }
+        }
+        if (settings.classifierVersion >= Classifier.VERSION) return
         run()
         Graph.settings.update { it.copy(classifierVersion = Classifier.VERSION) }
     }
@@ -86,11 +94,20 @@ object Reclassify {
     suspend fun run() {
         val dao = Graph.db.screenshots()
         val rules = Graph.db.categories().enabledRules()
-        dao.autoClassified().forEach { shot ->
-            val found = dao.foundNow(shot.id).mapNotNull { FoundType.of(it.type) }
-            val signals = Signals(shot.sourceApp, shot.text, shot.labels.split(' ').filter { it.isNotBlank() }, found, OcrLines.decode(shot.lines).size)
-            val verdict = Classifier.classify(signals, rules)
-            if (verdict.category != shot.category) dao.setAutoCategory(shot.id, verdict.category, verdict.confidence)
+        var last = Long.MIN_VALUE
+        while (true) {
+            val batch = dao.autoClassified(last, 200)
+            if (batch.isEmpty()) return
+            batch.forEach { sort(it, rules) }
+            last = batch.last().id
         }
+    }
+
+    private suspend fun sort(shot: Screenshot, rules: List<Rule>) {
+        val dao = Graph.db.screenshots()
+        val found = dao.foundNow(shot.id).mapNotNull { FoundType.of(it.type) }
+        val signals = Signals(shot.sourceApp, shot.text, shot.labels.split(' ').filter { it.isNotBlank() }, found, OcrLines.decode(shot.lines).size)
+        val verdict = Classifier.classify(signals, rules)
+        if (verdict.category != shot.category) dao.setAutoCategory(shot.id, verdict.category, verdict.confidence)
     }
 }

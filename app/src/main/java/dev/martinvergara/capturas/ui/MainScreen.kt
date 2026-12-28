@@ -30,7 +30,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
+import dev.martinvergara.capturas.index.expiredNow
 import dev.martinvergara.capturas.settings.AppSettings
 import dev.martinvergara.capturas.ui.categories.CategoriesScreen
 import dev.martinvergara.capturas.ui.components.rememberTick
@@ -57,7 +60,9 @@ enum class Tab(val label: Int, val icon: ImageVector, val selectedIcon: ImageVec
 fun MainScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     val tick = rememberTick()
-    val temporary by Graph.db.screenshots().temporary().collectAsStateWithLifecycle(emptyList())
+    // Each tab keeps its scroll position while another one is open
+    val tabStates = rememberSaveableStateHolder()
+    val expiredIds by remember { Graph.db.screenshots().expiredNow() }.collectAsStateWithLifecycle(emptyList())
 
     // Back from another tab returns to Home before leaving the app
     BackHandler(enabled = tab != Tab.Home) { tab = Tab.Home }
@@ -74,16 +79,16 @@ fun MainScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppSett
                 },
                 label = "tab",
             ) { current ->
-                when (current) {
+                tabStates.SaveableStateProvider(current.name) { when (current) {
                     Tab.Home -> HomeScreen(navigator, onSearch = { navigator.open(SearchRoute()) })
                     Tab.Categories -> CategoriesScreen(navigator)
                     Tab.Temporary -> TemporaryScreen(navigator)
                     Tab.Settings -> SettingsScreen(navigator, onUpdate = onUpdateSettings)
-                }
+                } }
             }
         }
         NavigationBar {
-            val expired = temporary.count { (it.expiresAt ?: Long.MAX_VALUE) <= System.currentTimeMillis() }
+            val expired = expiredIds.size
             Tab.entries.forEach { item ->
                 val selected = item == tab
                 NavigationBarItem(

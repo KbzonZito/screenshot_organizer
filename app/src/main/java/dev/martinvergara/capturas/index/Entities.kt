@@ -31,8 +31,8 @@ object Keep {
 @Entity(
     tableName = "screenshots",
     indices = [
-        Index("dateTaken"), Index("category"), Index("sourceApp"), Index("analysisState"),
-        Index("keepState"), Index("dHash"),
+        Index("dateTaken"), Index("category", "dateTaken"), Index("sourceApp"), Index("analysisState"),
+        Index("keepState"), Index("dHash"), Index("dupGroup"),
     ],
 )
 data class Screenshot(
@@ -55,6 +55,8 @@ data class Screenshot(
     /** Image labels (English, from ML Kit), space separated. */
     val labels: String = "",
     val dHash: Long? = null,
+    /** Screenshots that look the same share this (the lowest id among them); null when there is no other. */
+    val dupGroup: Long? = null,
     /** [dev.martinvergara.capturas.model.CategoryKey] value; null until classified. */
     val category: String? = null,
     val categoryConfidence: Float = 0f,
@@ -83,6 +85,19 @@ data class MediaFields(
     val generation: Long,
     val sourceApp: String?,
     val sourcePackage: String?,
+)
+
+/** What reading a screenshot fills in. Leaves out everything the user may have decided meanwhile. */
+data class AnalysisFields(
+    val id: Long,
+    val analysisState: Int,
+    val text: String,
+    val lines: String,
+    val labels: String,
+    val dHash: Long?,
+    val hasLink: Boolean,
+    val hasDate: Boolean,
+    val hasPlace: Boolean,
 )
 
 /** Searchable text of each screenshot, kept in sync with [Screenshot] by Room's triggers. */

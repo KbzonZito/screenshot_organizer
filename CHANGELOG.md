@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Preparada para miles de capturas: Inicio, categorías, temporales y búsqueda cargan por partes al bajar, en vez de tener toda la lista en memoria.
+- La búsqueda ya no se corta en 2000 resultados, y "Mejores primero" pone arriba las capturas con la palabra completa.
+- Los duplicados se buscan al leer cada captura: la pantalla abre al instante y se actualiza sola.
+- Arreglado: si marcabas una captura mientras la app la estaba leyendo, la categoría, la nota o el estado podían perderse.
+- Cada pestaña recuerda hasta dónde habías bajado.
+
 ## [0.2.0] - 2026-12-16
 
 - APK mucho más liviano (5,5 MB en vez de 31 MB): los modelos para leer texto y etiquetas los baja Google Play Services, y la app sigue sin permiso de internet. Mientras el modelo no esté, las capturas quedan pendientes.

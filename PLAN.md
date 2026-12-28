@@ -161,13 +161,15 @@ Ya hay gente que puede tener 0.1.0 instalada: lo primero es poder cambiar la app
 
 ### 0.3: rendimiento con muchas capturas
 
-| Qué | Por qué | Nivel |
+Hecho el 2026-12-28, **sin publicar**. Probado en el emulador con 5000 capturas; falta el S24.
+
+| Qué | Cómo quedó | Estado |
 | --- | --- | --- |
-| **Paginar la cuadrícula** (Paging 3 con Room) | Inicio, categorías y temporales cargan la lista entera en memoria; con 10 000+ capturas se nota al abrir y al hacer scroll. | 🟠 |
-| **Búsqueda sin tope oculto** | La búsqueda corta en 2000 resultados sin avisar. Paginarla igual que la cuadrícula y ordenar por relevancia (`bm25`) además de fecha. | 🟡 |
-| **Duplicados por partes** | Hoy compara todos los hashes en memoria al abrir la pantalla. Calcularlo en segundo plano al analizar cada captura, guardando el grupo, para que la pantalla abra al instante. | 🟡 |
-| **Baseline profile** | Perfil de arranque y scroll generado con Macrobenchmark: arranque y primeras animaciones más fluidas. | 🟡 |
-| **Medir el backlog** | Capturas por minuto y batería al leer 5000 capturas; ajustar el lote y el tiempo máximo del worker con datos reales. | 🟢 |
+| **Paginar la cuadrícula** | Paging 3 con Room en Inicio, categorías, temporales y búsqueda. Al volver del detalle se mantiene el lugar aunque la captura haya cambiado, y cada pestaña recuerda el suyo. | ✅ |
+| **Búsqueda sin tope oculto** | Sin el corte en 2000. `bm25` no se puede usar: es de FTS5, y Room trabaja con FTS4. En su lugar, el filtro "Mejores primero" sube las que tienen la palabra completa. | ✅ |
+| **Duplicados por partes** | El grupo se guarda en el índice (esquema 2, con migración) y se actualiza al leer, editar o borrar cada captura. Un test al azar comprueba que da lo mismo que comparar todo. | ✅ |
+| **Baseline profile** | Módulo `:baselineprofile` y `scripts/baseline-profile.sh`. En el emulador la medición no es concluyente: según la prueba, abre de un 20 % más lento a un 8 % más rápido. | ⏳ Medir en el S24; si no mejora, se quita |
+| **Medir el backlog** | Entre 500 y 1200 capturas por minuto en el emulador, según lo cargado que esté: 5000 en 5 a 10 minutos. Leer 2 o 3 a la vez no mejora de forma clara, así que sigue de a una. Se guardan de a 10 para no recargar las listas con cada una. | ⏳ Ritmo y batería en el S24 |
 
 ### 0.4: organizar y encontrar mejor
 

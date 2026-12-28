@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,39 +40,32 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.analysis.DuplicateGroup
-import dev.martinvergara.capturas.analysis.Duplicates
 import dev.martinvergara.capturas.index.Analysis
 import dev.martinvergara.capturas.index.Keep
 import dev.martinvergara.capturas.index.Thumb
-import dev.martinvergara.capturas.ui.components.HandRow
 import dev.martinvergara.capturas.ui.Navigator
 import dev.martinvergara.capturas.ui.components.EmptyState
+import dev.martinvergara.capturas.ui.components.HandRow
 import dev.martinvergara.capturas.ui.components.ThumbCell
 import dev.martinvergara.capturas.ui.components.rememberTrash
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-suspend fun findDuplicates(): List<DuplicateGroup> = withContext(Dispatchers.Default) {
-    Duplicates.group(Graph.db.screenshots().hashes())
-}
 
 @Composable
 fun DuplicatesScreen(navigator: Navigator) {
     val context = LocalContext.current
-    var groups by remember { mutableStateOf<List<DuplicateGroup>?>(null) }
-    var refresh by remember { mutableStateOf(0) }
-    // Everything but the suggested one starts marked for the trash
-    var marked by remember { mutableStateOf(emptySet<Long>()) }
-    LaunchedEffect(refresh) {
-        val found = findDuplicates()
-        groups = found
-        marked = found.flatMap { g -> g.others.map { it.id } }.toSet()
+    val groups by remember { Graph.duplicates.groups() }.collectAsStateWithLifecycle(null)
+    // Everything but the suggested one starts marked for the trash. What the user chose is kept by
+    // id, so it still holds if the groups change while they are on screen.
+    var choices by remember { mutableStateOf(emptyMap<Long, Boolean>()) }
+    val marked = remember(groups, choices) {
+        groups.orEmpty().flatMap { g -> listOf(g.keep.id to false) + g.others.map { it.id to true } }
+            .filter { (id, suggested) -> choices[id] ?: suggested }.mapTo(HashSet()) { it.first }
     }
-    val trash = rememberTrash { ok -> if (ok) refresh++ }
-    val bytes = groups.orEmpty().flatMap { it.others + it.keep }.filter { it.id in marked }.sumOf { it.size }
+    val trash = rememberTrash()
+    val bytes = remember(groups, marked) { groups.orEmpty().flatMap { it.others + it.keep }.filter { it.id in marked }.sumOf { it.size } }
 
     Column(Modifier.fillMaxSize()) {
         val list = groups
@@ -101,7 +92,7 @@ fun DuplicatesScreen(navigator: Navigator) {
                         GroupRow(
                             group = group,
                             marked = marked,
-                            onToggle = { id -> marked = if (id in marked) marked - id else marked + id },
+                            onToggle = { id -> choices = choices + (id to (id !in marked)) },
                             onOpen = { id -> navigator.openScreenshot(id, "dup-${group.keep.id}", (listOf(group.keep) + group.others).map { it.id }) },
                         )
                     }

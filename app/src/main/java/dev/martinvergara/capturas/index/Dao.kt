@@ -1,7 +1,9 @@
 package dev.martinvergara.capturas.index
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -10,7 +12,12 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 
 /** Light row for grids and lists: what a thumbnail needs, nothing more. */
 data class Thumb(
@@ -36,9 +43,12 @@ data class CategoryCount(val category: String, val count: Int)
 
 data class HashRow(val id: Long, val dHash: Long, val dateTaken: Long, val width: Int, val height: Int, val size: Long, val sourceApp: String?)
 
+data class GroupedHash(@Embedded val row: HashRow, val dupGroup: Long)
+
 data class Totals(val count: Int, val bytes: Long?, val pending: Int)
 
-private const val THUMB = "id, dateTaken, width, height, sourceApp, sourcePackage, category, keepState, expiresAt, analysisState"
+internal const val THUMB = "id, dateTaken, width, height, sourceApp, sourcePackage, category, keepState, expiresAt, analysisState"
+private const val HASH = "id, dHash, dateTaken, width, height, size, sourceApp"
 
 @Dao
 interface ScreenshotDao {
@@ -70,23 +80,24 @@ interface ScreenshotDao {
     @Query("SELECT * FROM screenshots WHERE id IN (:ids)")
     suspend fun getAll(ids: List<Long>): List<Screenshot>
 
-    @Query("SELECT $THUMB FROM screenshots ORDER BY dateTaken DESC")
-    fun thumbs(): Flow<List<Thumb>>
+    /** Grids load by pages; [ThumbQuery] builds the three queries of a list so they always agree. */
+    @RawQuery(observedEntities = [Screenshot::class])
+    fun pagedThumbs(query: SupportSQLiteQuery): PagingSource<Int, Thumb>
 
-    @Query("SELECT $THUMB FROM screenshots WHERE category = :category ORDER BY dateTaken DESC")
-    fun thumbsInCategory(category: String): Flow<List<Thumb>>
+    @RawQuery
+    suspend fun ids(query: SupportSQLiteQuery): List<Long>
 
-    @Query("SELECT $THUMB FROM screenshots WHERE keepState = ${Keep.TEMPORARY} ORDER BY expiresAt ASC")
-    fun temporary(): Flow<List<Thumb>>
+    @RawQuery(observedEntities = [Screenshot::class])
+    fun countOf(query: SupportSQLiteQuery): Flow<Int>
+
+    @Query("SELECT $THUMB FROM screenshots ORDER BY dateTaken DESC, id DESC LIMIT :limit")
+    suspend fun latest(limit: Int): List<Thumb>
 
     @Query(
         "SELECT $THUMB FROM screenshots WHERE reviewed = 0 AND analysisState = ${Analysis.DONE} " +
             "AND dateTaken > :since ORDER BY dateTaken DESC LIMIT 30",
     )
     fun justIn(since: Long): Flow<List<Thumb>>
-
-    @RawQuery(observedEntities = [Screenshot::class])
-    fun searchThumbs(query: SupportSQLiteQuery): Flow<List<Thumb>>
 
     @Query(
         "SELECT sourceApp, MAX(sourcePackage) AS sourcePackage, COUNT(*) AS count FROM screenshots " +
@@ -114,14 +125,29 @@ interface ScreenshotDao {
     @Query("SELECT COUNT(*) FROM screenshots WHERE analysisState = ${Analysis.PENDING}")
     suspend fun pendingCount(): Int
 
-    @Update
-    suspend fun update(item: Screenshot)
+    @Update(entity = Screenshot::class)
+    suspend fun updateAnalysis(item: AnalysisFields): Int
 
+    @Query("UPDATE screenshots SET analysisState = :state WHERE id = :id")
+    suspend fun setAnalysisState(id: Long, state: Int)
+
+    /**
+     * Writes only what the analysis found: the user may have sorted or kept it while it was being read.
+     * False when the screenshot is no longer in the index.
+     */
     @Transaction
-    suspend fun saveAnalysis(item: Screenshot, found: List<Found>) {
-        update(item)
+    suspend fun saveAnalysis(item: Screenshot, found: List<Found>): Boolean {
+        val updated = updateAnalysis(
+            AnalysisFields(
+                item.id, item.analysisState, item.text, item.lines, item.labels, item.dHash,
+                item.hasLink, item.hasDate, item.hasPlace,
+            ),
+        )
+        if (updated == 0) return false
+        item.category?.let { setAutoCategory(item.id, it, item.categoryConfidence) }
         deleteFound(item.id)
         insertFound(found)
+        return true
     }
 
     @Query("DELETE FROM found WHERE screenshotId = :id")
@@ -136,8 +162,12 @@ interface ScreenshotDao {
     @Query("SELECT * FROM found WHERE screenshotId = :id ORDER BY type, id")
     suspend fun foundNow(id: Long): List<Found>
 
-    @Query("SELECT * FROM screenshots WHERE analysisState = ${Analysis.DONE} AND categoryManual = 0")
-    suspend fun autoClassified(): List<Screenshot>
+    /** By batches (id after the last one seen): with their text, thousands of rows don't fit in memory. */
+    @Query(
+        "SELECT * FROM screenshots WHERE analysisState = ${Analysis.DONE} AND categoryManual = 0 AND id > :after " +
+            "ORDER BY id LIMIT :limit",
+    )
+    suspend fun autoClassified(after: Long, limit: Int): List<Screenshot>
 
     // --- User decisions
 
@@ -159,6 +189,9 @@ interface ScreenshotDao {
     @Query("SELECT id FROM screenshots WHERE keepState = ${Keep.TEMPORARY} AND expiresAt <= :now")
     suspend fun expired(now: Long): List<Long>
 
+    @Query("SELECT id FROM screenshots WHERE keepState = ${Keep.TEMPORARY} AND expiresAt <= :now")
+    fun observeExpired(now: Long): Flow<List<Long>>
+
     @Query("SELECT COUNT(*) FROM screenshots WHERE keepState = ${Keep.TEMPORARY} AND expiresAt <= :until")
     suspend fun expiringBefore(until: Long): Int
 
@@ -172,11 +205,50 @@ interface ScreenshotDao {
 
     suspend fun idsByName(): Map<String, Long> = names().associate { it.displayName to it.id }
 
-    // --- Duplicates
+    // --- Duplicates (see DuplicateIndex)
 
-    @Query("SELECT id, dHash, dateTaken, width, height, size, sourceApp FROM screenshots WHERE dHash IS NOT NULL ORDER BY dateTaken")
+    @Query("SELECT $HASH FROM screenshots WHERE dHash IS NOT NULL ORDER BY dateTaken")
     suspend fun hashes(): List<HashRow>
+
+    @Query("SELECT $HASH FROM screenshots WHERE id = :id AND dHash IS NOT NULL")
+    suspend fun hashOf(id: Long): HashRow?
+
+    @Query("SELECT $HASH FROM screenshots WHERE dHash = :hash AND width = :width AND height = :height AND id != :id")
+    suspend fun sameHash(id: Long, hash: Long, width: Int, height: Int): List<HashRow>
+
+    @Query(
+        "SELECT $HASH FROM screenshots WHERE dateTaken BETWEEN :from AND :until AND dHash IS NOT NULL " +
+            "AND width = :width AND height = :height AND id != :id",
+    )
+    suspend fun hashesBetween(id: Long, from: Long, until: Long, width: Int, height: Int): List<HashRow>
+
+    @Query("SELECT $HASH FROM screenshots WHERE dupGroup IN (:groups) AND dHash IS NOT NULL")
+    suspend fun inGroups(groups: List<Long>): List<HashRow>
+
+    @Query("SELECT DISTINCT dupGroup FROM screenshots WHERE id IN (:ids) AND dupGroup IS NOT NULL")
+    suspend fun groupsOf(ids: List<Long>): List<Long>
+
+    @Query("UPDATE screenshots SET dupGroup = NULL WHERE dupGroup IN (:groups)")
+    suspend fun clearGroups(groups: List<Long>)
+
+    @Query("UPDATE screenshots SET dupGroup = NULL WHERE dupGroup IS NOT NULL")
+    suspend fun clearAllGroups()
+
+    @Query("UPDATE screenshots SET dupGroup = :group WHERE id IN (:ids)")
+    suspend fun setGroup(ids: List<Long>, group: Long)
+
+    @Query("SELECT $HASH, dupGroup FROM screenshots WHERE dupGroup IS NOT NULL AND dHash IS NOT NULL")
+    fun grouped(): Flow<List<GroupedHash>>
 }
+
+/** Expired temporary screenshots, looked at again every minute while someone is watching. */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun ScreenshotDao.expiredNow(): Flow<List<Long>> = flow {
+    while (true) {
+        emit(System.currentTimeMillis())
+        delay(60_000)
+    }
+}.flatMapLatest(::observeExpired).distinctUntilChanged()
 
 @Dao
 interface CategoryDao {
