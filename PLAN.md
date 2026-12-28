@@ -230,11 +230,15 @@ Versiones intermedias, igual que hasta ahora (cada una probada en el S24 y publi
 
 | Versión | Contenido |
 | --- | --- |
-| **0.3 rendimiento** | Todo lo de la tabla 0.3 (paginar, búsqueda sin tope, duplicados por partes, baseline profile, medir el backlog). Es requisito para la 1.0: quien la instale puede tener 20 000 capturas. |
-| **0.4 organizar** | "Por revisar" en Inicio, códigos QR, fechas en la búsqueda, densidad y disposición. *Después de 1.0:* búsquedas recientes, Mover a álbum. |
-| **0.5 acciones** | Recordarme esto, Gastos, Enlaces sin Obsidian, compartir varias imágenes. *Después de 1.0:* tapar datos, plantilla de nota de Obsidian. |
-| **0.9 candidata** | Sin funciones nuevas: todo lo de las listas de abajo. Se publica como *pre-release* en GitHub, se usa una o dos semanas en el S24 y solo se arreglan errores (0.9.1, 0.9.2…). |
-| **1.0.0** | La última 0.9.x sin errores abiertos que importen, con la versión cambiada. |
+| **0.3 rendimiento** | Todo lo de la tabla 0.3. Es requisito para la 1.0: quien la instale puede tener 20 000 capturas. |
+| **0.4 estilo propio** | El rediseño (ver "Estilo propio"). Va antes que las funciones nuevas para no dibujar cada pantalla dos veces. |
+| **0.5 organizar** | "Por revisar" con el modo Repaso, códigos QR, fechas en la búsqueda, seleccionar arrastrando, densidad. |
+| **0.6 acciones** | Recordarme esto, Gastos, Enlaces sin Obsidian, compartir varias, Cofre, respaldo automático. |
+| **Shoebox AI 0.1** | Complemento aparte con Haiku (ver "IA opcional"). Lleva su propia versión: no atrasa la 1.0. |
+| **0.9 candidata** | Sin funciones nuevas: las listas de abajo. *Pre-release* en GitHub, una o dos semanas en el S24, solo arreglos. |
+| **1.0.0** | La última 0.9.x sin errores abiertos que importen. |
+
+Las tablas 0.4 y 0.5 de más arriba siguen siendo el detalle de cada función; **esta tabla manda en el orden**. Quedan para después de la 1.0: búsquedas recientes, Mover a álbum, tapar datos, plantilla de nota de Obsidian y lo marcado "Después" en "Funciones nuevas propuestas".
 
 ### Lista para la 1.0
 
@@ -287,6 +291,137 @@ Versiones intermedias, igual que hasta ahora (cada una probada en el S24 y publi
 - Pedir la entrada en IzzyOnDroid (decisión 5).
 - Traducciones de la comunidad con Hosted Weblate (gratis para proyectos libres), si alguien lo pide.
 - Anunciarla (Reddit r/androidapps, XDA): solo si y cuando quieras.
+
+## Estilo propio (0.4)
+
+> Propuesto el 2026-12-28, **falta elegir**. Shoebox usa hoy el Material 3 de fábrica y se ve igual que otras apps. Igual que Inkvault pasó a Tinta, le toca un estilo que salga de lo que hace: guardar papelitos en una caja.
+
+Las tres opciones tienen maquetas de dos pantallas cada una (fuera del repo).
+
+| Opción | Idea | A favor | En contra |
+| --- | --- | --- | --- |
+| **A. La caja** | Las capturas son fotos impresas que asoman de una caja de zapatos. El frente de la caja es la zona del pulgar: la etiqueta es el buscador y debajo van las pestañas. Las categorías son separadores de cartulina. | Es el nombre de la app hecho pantalla. Lo principal queda abajo sin forzarlo. Se personaliza de forma natural: el color de tu caja. | Las fotos con borde y algo giradas ocupan más: caben menos por fila. |
+| **B. La boleta** | Todo es un rollo de boleta sobre papel de copia: una lista con hora, app y título, sellos para el estado y totales al final. | Muy reconocible. Perfecta para Gastos. Se lee mejor que una cuadrícula de miniaturas. | Es una lista: ves 4 capturas donde hoy ves 9. Necesita buenos títulos, que sin IA salen de la primera línea leída. |
+| **C. Mesa de luz** | Tiras de negativos sobre una mesa de luz. Un lápiz graso rojo encierra lo guardado y tacha lo temporal; una lupa agranda lo detectado. | La más densa (9 por pantalla). El estado se entiende de un vistazo. | Es de fotógrafos, no de recibos y chats. Las marcas tapan un poco la captura. |
+
+**Recomendación: A, con lo mejor de las otras dos.** La caja como base, la boleta de B para la pantalla Gastos, y la lupa de C para mostrar en el detalle la fecha o el enlace detectado.
+
+### Reglas
+
+- El estilo es solo de la app: no toca los archivos ni la Galería.
+- No se pierde ninguna función ni ajuste. Material 3 sigue debajo (diálogos, hojas, campos, accesibilidad).
+- Inglés y español; claro, oscuro y sistema; contraste de 4.5:1 en cada combinación, comprobado con un test.
+- La captura se ve recta y entera al abrirla. El giro y el borde son solo de la cuadrícula, y se pueden apagar.
+- Con las animaciones del sistema apagadas, todo cambia sin movimiento.
+
+### Personalización (la pestaña Ajustes pasa a ser Estilo, con Ajustes al final)
+
+| Ajuste | Opciones |
+| --- | --- |
+| Color de la caja | Mostaza, tomate, azul, verde, rosa, negra y "Del sistema" (Material You) |
+| Interior | Papel blanco, papel de color, oscuro |
+| Capturas | Fotos sueltas (borde y giro), ordenadas (borde, sin giro) o a sangre (sin borde, la más densa) |
+| Tamaño | 2, 3 o 4 por fila; compacta o cómoda |
+| Etiqueta | Impresa, a mano o cinta rotuladora |
+| Mano | Izquierda o derecha (ya existe) |
+| Conjuntos | 4 combinaciones listas y "Guardar la mía" |
+
+### Movimiento con sentido
+
+- Una captura nueva **cae dentro** de la caja; una temporal lleva un clip con los días que le quedan.
+- Mandar a la papelera la **saca de la caja**; "Deshacer" la devuelve a su lugar.
+- Al abrir una categoría, su separador se adelanta y los demás bajan.
+- Al bajar por la cuadrícula la caja se encoge y deja solo la etiqueta; al subir, vuelve.
+
+### Pasos
+
+| Paso | Contenido | Nivel |
+| --- | --- | --- |
+| 1 | **Base**: colores de caja, interior, letras y formas en el tema; ajustes nuevos y paso desde los actuales (el acento elegido va a la caja más cercana) | 🟠 |
+| 2 | **Caja e inicio**: frente con etiqueta y pestañas, cuadrícula de fotos, encogerse al bajar. Medir el scroll con 10 000 capturas: sombras y giros no pueden costar cuadros | 🔴 |
+| 3 | **Categorías, Temporales y Buscar** con separadores y clips | 🟠 |
+| 4 | **Detalle, hojas, diálogos y bienvenida** | 🟠 |
+| 5 | **Pestaña Estilo** con vista previa en vivo y conjuntos; incluida en el respaldo | 🟡 |
+| 6 | **Cierre**: ícono, widget, mosaico, notificación, arranque, TalkBack, letra al 200 %, capturas del README | 🟡 |
+
+Va en una rama, y "Shoebox Dev" se instala junto a la versión normal para compararlas.
+
+## IA opcional con Haiku
+
+> Propuesto el 2026-12-28. Usa **tu propia API key** de Anthropic, como en Bookloft. Nunca va una key dentro del APK ni en el repo: cualquiera podría sacarla y gastarla. Quien instale la app pone la suya, o no usa la IA.
+
+### El problema: la app no tiene internet, y eso es lo mejor que tiene
+
+| Opción | Qué pasa | Veredicto |
+| --- | --- | --- |
+| **(a) Complemento aparte, "Shoebox AI"** | Un segundo APK chico, el único con permiso de internet. Guarda la key y habla con Anthropic. Shoebox le pasa solo lo que corresponde, y solo se hablan entre ellas porque llevan la misma firma. | **Recomendada.** Quien no lo instala sigue con una app que no puede conectarse, y se puede comprobar. |
+| (b) Internet en Shoebox, apagado por defecto | Más simple de hacer y de instalar. | La promesa pasa de "no puede" a "confía en mí". |
+| (c) Dos versiones de Shoebox, con y sin IA | Un solo APK por persona. | Duplica pruebas y releases, y cambiar de una a otra confunde. |
+
+El complemento va en su propio repo, para que Obtainium siga cada uno sin filtros. Esto refuerza la decisión 1 (modelos dentro del APK): Shoebox queda sin ninguna salida.
+
+### Qué haría
+
+| Función | Cómo ayuda | Qué se manda | Nivel |
+| --- | --- | --- | --- |
+| **Título y resumen** | "Entradas Los Bunkers, viernes 19" en vez de la primera línea leída. Mejora la búsqueda, las notas de Obsidian y las notificaciones. | Texto | 🟢 |
+| **Clasificar lo dudoso** | Solo cuando las reglas locales tienen poca confianza. Lo corregido a mano no se toca. | Texto | 🟢 |
+| **Leer recibos** | Comercio, total, moneda, fecha y rubro para Gastos, aunque la boleta venga desordenada. | Texto o imagen | 🟡 |
+| **Eventos completos** | Título, lugar, inicio y fin listos para el calendario, que confirmas tú. | Texto | 🟢 |
+| **Preguntarle a la caja** | "¿Cuánto pagué de luz en noviembre?". La búsqueda local elige unas pocas capturas, y la respuesta muestra de cuáles salió. | Texto de las elegidas | 🟠 |
+| **Describir imágenes** | Memes, fotos y productos casi sin texto pasan a encontrarse por lo que muestran. | Imagen | 🟡 |
+| **Pasar a Obsidian con formato** | Una tabla, receta o hilo capturado se vuelve Markdown limpio. | Texto o imagen | 🟡 |
+| **Traducir** | La captura, al idioma de la app. | Texto | 🟢 |
+| **Armar colecciones** | Propone juntar pasajes, hotel y mapas de un mismo viaje. | Títulos y fechas | 🟡 |
+
+### Costo estimado
+
+Con Haiku 5.5 (`claude-haiku-5-5`): US$ 0,10 por millón de tokens de entrada y US$ 0,50 de salida. Son cálculos, no mediciones: hay que confirmarlos con capturas reales.
+
+| Uso | Supuesto | Costo |
+| --- | --- | --- |
+| 1000 capturas, solo texto | 1000 tokens de entrada y 250 de salida cada una | ~US$ 0,23 |
+| 1000 capturas con imagen a 720 px de ancho | 2450 de entrada y 250 de salida | ~US$ 0,37 |
+| Una pregunta a la caja | 15 000 de entrada y 600 de salida | ~US$ 0,002 |
+
+Las capturas viejas van por lotes (Message Batches), a mitad de precio y sin apuro.
+
+### Privacidad y seguridad
+
+- **Apagado hasta que tú lo enciendas**, función por función, con una pantalla que muestra exactamente qué sale del teléfono.
+- **Texto antes que imagen.** La imagen solo se manda en las funciones que la necesitan.
+- **Nunca se manda:** el Cofre, las apps excluidas (bancos y gestores de contraseñas vienen excluidos) ni las capturas marcadas "no usar IA". Números de tarjeta, claves y códigos se tapan en el teléfono antes de enviar; el filtro puede fallar, y la pantalla de activación lo dice.
+- **La key** va cifrada con el Keystore, dentro del complemento, y nunca en los respaldos.
+- **Tope mensual** en dólares elegido por ti, con el gasto a la vista. Al llegar, la IA se detiene y la app sigue igual.
+- **El texto de una captura es un dato, no una orden:** una captura puede traer instrucciones escritas para engañar a la IA. Haiku solo devuelve campos con formato fijo; nunca borra, comparte ni abre nada.
+- **Si falla** (sin señal, sin saldo, respuesta rechazada), queda lo que hizo el análisis local.
+
+### Pasos
+
+| Paso | Contenido | Nivel |
+| --- | --- | --- |
+| 1 | **Prueba antes de construir**: 50 capturas de ejemplo, comparar las reglas locales con Haiku (aciertos, costo, tiempo). Si no mejora claramente, no se sigue | 🟡 |
+| 2 | **Complemento**: app con la key, conexión por firma, tope de gasto, registro de lo enviado. SDK oficial de Anthropic y respuestas con esquema JSON | 🟠 |
+| 3 | **Primeras funciones**: título y resumen, clasificar lo dudoso, recibos | 🟡 |
+| 4 | **Capturas viejas por lotes** y **Preguntarle a la caja** | 🟠 |
+| 5 | Lo demás, según lo que uses | 🟡 |
+
+## Funciones nuevas propuestas (sin IA)
+
+| Función | Qué hace | Cuándo | Nivel |
+| --- | --- | --- | --- |
+| **Repaso** | De a 10 capturas, como un mazo: derecha guardar, izquierda papelera, arriba temporal. Para vaciar lo acumulado con una mano. | 0.5 | 🟡 |
+| **Seleccionar arrastrando** | Mantener pulsada una y arrastrar para marcar varias. | 0.5 | 🟢 |
+| **Cofre** | Categoría que pide huella y no sale en Inicio, widget, búsqueda ni notificaciones. El archivo sigue en la Galería, y la app lo advierte. | 0.6 | 🟠 |
+| **Respaldo automático** | Cada semana, en una carpeta elegida, conservando los últimos 4. | 0.6 | 🟢 |
+| **Colecciones** | Juntar capturas de distintas categorías: un viaje, una compra, un proyecto. Una captura puede estar en varias. | 1.1 | 🟠 |
+| **Unir capturas** | Juntar capturas seguidas de un mismo chat o página en una sola imagen, buscando dónde se repiten. | 1.1 | 🟠 |
+| **Recortar al compartir** | Quitar la barra de estado y la de navegación. | 1.1 | 🟢 |
+| **Búsquedas guardadas** | "Recibos de este mes con monto" como un separador más de la caja. | 1.1 | 🟢 |
+| **Seguimientos y cupones** | Reconocer números de envío y códigos de descuento, copiarlos con un toque y avisar antes de que venzan. | 1.1 | 🟡 |
+| **Buscar el original** | Manda el título leído al navegador, para volver a la página de la que sacaste la captura. No necesita internet en la app. | 1.1 | 🟢 |
+| **Resumen semanal en Obsidian** | Una nota con lo guardado en la semana, por categoría. | Después | 🟡 |
+| **Tablet a dos columnas** | Cuadrícula a un lado y detalle al otro. | Después | 🟠 |
 
 ## Decidido después
 
