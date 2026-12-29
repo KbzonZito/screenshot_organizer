@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Rule
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.ReceiptLong
@@ -51,14 +53,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.index.CustomCategory
+import dev.martinvergara.capturas.index.SearchFilter
+import dev.martinvergara.capturas.index.SearchQuery
 import dev.martinvergara.capturas.model.CategoryInfo
 import dev.martinvergara.capturas.model.CategoryKey
 import dev.martinvergara.capturas.model.allCategories
 import dev.martinvergara.capturas.ui.CategoryRoute
+import dev.martinvergara.capturas.ui.CollectionsRoute
 import dev.martinvergara.capturas.ui.ExpensesRoute
 import dev.martinvergara.capturas.ui.LinksRoute
 import dev.martinvergara.capturas.ui.Navigator
 import dev.martinvergara.capturas.ui.RulesRoute
+import dev.martinvergara.capturas.ui.SearchRoute
 import dev.martinvergara.capturas.ui.VaultRoute
 import dev.martinvergara.capturas.ui.components.CategoryEditor
 import dev.martinvergara.capturas.ui.components.LineButton
@@ -72,6 +78,7 @@ fun CategoriesScreen(navigator: Navigator) {
     val custom by remember { Graph.db.categories().custom() }.collectAsStateWithLifecycle(emptyList())
     val counts by remember { Graph.db.screenshots().categoryCounts() }.collectAsStateWithLifecycle(null)
     val byKey = counts.orEmpty().associate { it.category to it.count }
+    val saved by remember { Graph.db.searches().all() }.collectAsStateWithLifecycle(emptyList())
     var creating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val categories = allCategories(custom)
@@ -93,10 +100,23 @@ fun CategoriesScreen(navigator: Navigator) {
                     },
                 )
             }
+            // Saved searches go behind, as one more divider each
+            saved.forEachIndexed { i, search ->
+                val query = remember(search.filter) { SearchFilter.decode(search.filter)?.let { SearchQuery.build(it) } } ?: return@forEachIndexed
+                val count by remember(query) { Graph.db.screenshots().countOf(query.count()) }.collectAsStateWithLifecycle(0)
+                Folder(
+                    category = CategoryInfo("search:${search.id}", search.name, Icons.Outlined.Bookmark, null),
+                    count = count,
+                    open = false,
+                    position = (categories.size + i) % 3,
+                    onClick = { navigator.open(SearchRoute(saved = search.id)) },
+                )
+            }
             // The last folder's lower edge
             Spacer(Modifier.height(OVERLAP))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Shelf(Icons.Outlined.CollectionsBookmark, R.string.collections, Modifier.weight(1f)) { navigator.open(CollectionsRoute) }
             Shelf(Icons.Outlined.ReceiptLong, R.string.expenses, Modifier.weight(1f)) { navigator.open(ExpensesRoute) }
             Shelf(Icons.Outlined.Link, R.string.links, Modifier.weight(1f)) { navigator.open(LinksRoute) }
             Shelf(Icons.Outlined.Lock, R.string.vault, Modifier.weight(1f)) { navigator.open(VaultRoute) }

@@ -24,7 +24,7 @@ object Classifier {
      * Bump when the scoring changes: screenshots not sorted by hand get sorted again on the next
      * start (no OCR needed), so old screenshots benefit too. See Reclassify.upgradeIfNeeded.
      */
-    const val VERSION = 4
+    const val VERSION = 5
 
     private val appHints: Map<Category, List<String>> = mapOf(
         Category.Chat to listOf("whatsapp", "telegram", "messages", "mensajes", "signal", "messenger", "discord", "slack", "line", "wechat", "teams", "google chat"),

@@ -75,7 +75,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.core.graphics.drawable.toBitmap
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -152,8 +154,18 @@ fun ThumbGrid(
         }
     }
 
+    // The chosen number is for a phone's width: a tablet fits more of the same size
+    val cells = remember(columns) {
+        object : GridCells {
+            override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
+                val wide = availableSize.toDp().value / 420f
+                val n = if (wide > 1.3f) (columns * wide).roundToInt() else columns
+                return with(GridCells.Fixed(n)) { calculateCrossAxisCellSizes(availableSize, spacing) }
+            }
+        }
+    }
     LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
+        columns = cells,
         state = state,
         modifier = modifier.graphicsLayer { alpha = if (restoring.value) 0f else 1f }
             .pointerInput(Unit) {

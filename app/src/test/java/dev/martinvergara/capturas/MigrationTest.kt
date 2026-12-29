@@ -69,6 +69,8 @@ class MigrationTest {
                 assertEquals("nota", c.getString(0))
                 assertEquals(2, c.getInt(1))
             }
+            // Still found by its text after the search table is made again
+            db.openHelper.writableDatabase.query("SELECT rowid FROM screenshots_fts WHERE screenshots_fts MATCH 'hola*'").use { c -> assertTrue("v$version", c.moveToFirst()) }
             db.close()
             ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase(dbName)
         }

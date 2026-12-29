@@ -17,6 +17,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -24,6 +27,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import dev.martinvergara.capturas.BuildConfig
 import dev.martinvergara.capturas.Graph
@@ -32,8 +36,12 @@ import dev.martinvergara.capturas.settings.LocalAppSettings
 import dev.martinvergara.capturas.ui.about.AboutScreen
 import dev.martinvergara.capturas.ui.about.LicensesScreen
 import dev.martinvergara.capturas.ui.about.WhatsNewSheet
+import dev.martinvergara.capturas.ui.ai.AiScreen
+import dev.martinvergara.capturas.ui.ai.AskScreen
 import dev.martinvergara.capturas.ui.categories.CategoryScreen
 import dev.martinvergara.capturas.ui.categories.RulesScreen
+import dev.martinvergara.capturas.ui.collections.CollectionScreen
+import dev.martinvergara.capturas.ui.collections.CollectionsScreen
 import dev.martinvergara.capturas.ui.components.TrashUndoHost
 import dev.martinvergara.capturas.ui.components.rememberTrash
 import dev.martinvergara.capturas.ui.detail.DetailScreen
@@ -43,6 +51,8 @@ import dev.martinvergara.capturas.ui.links.LinksScreen
 import dev.martinvergara.capturas.ui.review.ReviewScreen
 import dev.martinvergara.capturas.ui.search.SearchScreen
 import dev.martinvergara.capturas.ui.settings.SettingsScreen
+import dev.martinvergara.capturas.ui.share.ShareEditor
+import dev.martinvergara.capturas.ui.share.StitchScreen
 import dev.martinvergara.capturas.ui.stats.StatsScreen
 import dev.martinvergara.capturas.ui.vault.VaultScreen
 import kotlinx.coroutines.CoroutineScope
@@ -58,10 +68,28 @@ data object MainRoute : NavKey
 data class DetailRoute(val id: Long, val listKey: String) : NavKey
 
 @Serializable
-data class SearchRoute(val app: String? = null) : NavKey
+data class SearchRoute(val app: String? = null, val saved: Long? = null) : NavKey
 
 @Serializable
 data class CategoryRoute(val key: String) : NavKey
+
+@Serializable
+data object CollectionsRoute : NavKey
+
+@Serializable
+data class CollectionRoute(val id: Long) : NavKey
+
+@Serializable
+data class ShareRoute(val id: Long) : NavKey
+
+@Serializable
+data class StitchRoute(val ids: List<Long>) : NavKey
+
+@Serializable
+data object AiRoute : NavKey
+
+@Serializable
+data class AskRoute(val question: String = "") : NavKey
 
 @Serializable
 data object RulesRoute : NavKey
@@ -107,8 +135,20 @@ class Navigator(private val backStack: MutableList<NavKey>) {
 
     fun openScreenshot(id: Long, listKey: String, ids: List<Long>) {
         BrowseLists.put(listKey, ids)
-        // The list is read before opening, so a quick double tap gets here twice
-        if (backStack.lastOrNull() !is DetailRoute) backStack.add(DetailRoute(id, listKey))
+        val route = DetailRoute(id, listKey)
+        // Beside the grid, another one takes its place. The list is read before opening, so a
+        // quick double tap also gets here twice
+        when (backStack.lastOrNull()) {
+            route -> {}
+            is DetailRoute -> backStack[backStack.lastIndex] = route
+            else -> backStack.add(route)
+        }
+    }
+
+    /** Leaves the current screen for the one [open] goes to. */
+    fun replace(open: Navigator.() -> Unit) {
+        back()
+        open()
     }
 
     fun back() {
@@ -174,6 +214,7 @@ private fun AppContent(
 
     News(onUpdateSettings)
 
+    val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 840.dp
     // The surface paints the theme background (the window one follows the system, not the app's theme)
     // and sets the default text color for every screen
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
@@ -184,14 +225,21 @@ private fun AppContent(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
+            sceneStrategies = listOf(remember(wide) { TwoPaneStrategy(wide) }, SinglePaneSceneStrategy()),
             transitionSpec = { forward() },
             popTransitionSpec = { backward() },
             predictivePopTransitionSpec = { backward() },
             entryProvider = entryProvider {
-                entry<MainRoute> { MainScreen(navigator, onUpdateSettings) }
-                entry<DetailRoute> { DetailScreen(it.id, it.listKey, navigator) }
-                entry<SearchRoute> { SearchScreen(it.app, navigator) }
-                entry<CategoryRoute> { CategoryScreen(it.key, navigator) }
+                entry<MainRoute>(metadata = Panes.LIST) { MainScreen(navigator, onUpdateSettings) }
+                entry<DetailRoute>(metadata = Panes.DETAIL) { DetailScreen(it.id, it.listKey, navigator) }
+                entry<SearchRoute>(metadata = Panes.LIST) { SearchScreen(it.app, it.saved, navigator, onUpdateSettings) }
+                entry<CategoryRoute>(metadata = Panes.LIST) { CategoryScreen(it.key, navigator) }
+                entry<CollectionsRoute> { CollectionsScreen(navigator) }
+                entry<CollectionRoute>(metadata = Panes.LIST) { CollectionScreen(it.id, navigator) }
+                entry<ShareRoute> { ShareEditor(it.id, navigator) }
+                entry<StitchRoute> { StitchScreen(it.ids, navigator) }
+                entry<AiRoute> { AiScreen(navigator, onUpdateSettings) }
+                entry<AskRoute>(metadata = Panes.LIST) { AskScreen(it.question, navigator) }
                 entry<RulesRoute> { RulesScreen(navigator) }
                 entry<DuplicatesRoute> { DuplicatesScreen(navigator) }
                 entry<StatsRoute> { StatsScreen(navigator) }

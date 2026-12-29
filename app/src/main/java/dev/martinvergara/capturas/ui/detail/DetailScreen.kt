@@ -30,6 +30,8 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.HourglassBottom
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Place
@@ -71,6 +73,7 @@ import dev.martinvergara.capturas.actions.Obsidian
 import dev.martinvergara.capturas.actions.QuickActions
 import dev.martinvergara.capturas.analysis.FoundType
 import dev.martinvergara.capturas.analysis.OcrLines
+import dev.martinvergara.capturas.analysis.Sensitive
 import dev.martinvergara.capturas.index.CustomCategory
 import dev.martinvergara.capturas.index.Expense
 import dev.martinvergara.capturas.index.Found
@@ -82,10 +85,13 @@ import dev.martinvergara.capturas.model.categoryInfo
 import dev.martinvergara.capturas.settings.LocalAppSettings
 import dev.martinvergara.capturas.ui.BrowseLists
 import dev.martinvergara.capturas.ui.Navigator
+import dev.martinvergara.capturas.ui.ShareRoute
+import dev.martinvergara.capturas.ui.components.AlbumPicker
 import dev.martinvergara.capturas.ui.components.AppIcon
 import dev.martinvergara.capturas.ui.components.BoxAction
 import dev.martinvergara.capturas.ui.components.BoxBar
 import dev.martinvergara.capturas.ui.components.CategoryPicker
+import dev.martinvergara.capturas.ui.components.CollectionPicker
 import dev.martinvergara.capturas.ui.components.HandRow
 import dev.martinvergara.capturas.ui.components.rememberTick
 import dev.martinvergara.capturas.ui.components.rememberTrash
@@ -109,6 +115,7 @@ fun DetailScreen(startId: Long, listKey: String, navigator: Navigator) {
     var chrome by remember { mutableStateOf(true) }
     val terms = remember(listKey) { highlightTerms(listKey) }
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         HorizontalPager(
@@ -121,7 +128,14 @@ fun DetailScreen(startId: Long, listKey: String, navigator: Navigator) {
             val shot by Graph.db.screenshots().observe(ids[page]).collectAsStateWithLifecycle(null)
             shot?.takeIf { !it.vaulted || Vault.unlocked }?.let { s ->
                 val highlights = remember(s.lines, terms) { OcrLines.matching(OcrLines.decode(s.lines), terms) }
+                val found by Graph.db.screenshots().found(s.id).collectAsStateWithLifecycle(emptyList())
+                val marks = remember(s.lines, found) {
+                    val lines = OcrLines.decode(s.lines)
+                    found.mapNotNull { f -> lines.firstOrNull { f.display in it.text || f.value in it.text }?.let { it to f.display } }
+                }
                 ZoomableScreenshot(
+                    marks = marks,
+                    onMark = { QuickActions.copy(context, it) },
                     id = s.id,
                     width = s.width,
                     height = s.height,
@@ -170,6 +184,8 @@ private fun DetailChrome(shot: Screenshot, navigator: Navigator, snackbar: Snack
     val custom by Graph.db.categories().custom().collectAsStateWithLifecycle(emptyList())
     val settings = LocalAppSettings.current
     var reminding by remember { mutableStateOf(false) }
+    var collecting by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
     var locking by remember { mutableStateOf(false) }
     var expense by remember { mutableStateOf<Expense?>(null) }
     // The amount already known, or an empty one to fill in
@@ -208,6 +224,10 @@ private fun DetailChrome(shot: Screenshot, navigator: Navigator, snackbar: Snack
             )
         }
 
+        if (shot.title.isNotBlank()) {
+            Text(shot.title, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+
         // Found things, as one-tap actions
         if (found.isNotEmpty()) {
             Row(
@@ -239,7 +259,10 @@ private fun DetailChrome(shot: Screenshot, navigator: Navigator, snackbar: Snack
                 tick()
                 scope.launch { if (kept) KeepActions.release(listOf(shot.id)) else KeepActions.keep(listOf(shot.id)) }
             }
-            BoxAction(Icons.Outlined.Share, R.string.action_share) { shareScreenshots(context, listOf(shot.id)) }
+            BoxAction(Icons.Outlined.Share, R.string.action_share) {
+                // With something private in it, first a look at what is going out
+                if (Sensitive.find(shot.text).isEmpty()) shareScreenshots(context, listOf(shot.id)) else navigator.open(ShareRoute(shot.id))
+            }
             BoxAction(Icons.Outlined.Delete, R.string.action_trash) { trash(listOf(shot.id)) }
             BoxAction(Icons.Outlined.MoreVert, R.string.action_more) { moreSheet = true }
         }
@@ -288,11 +311,16 @@ private fun DetailChrome(shot: Screenshot, navigator: Navigator, snackbar: Snack
                 }
             },
             onRemind = { reminding = true },
+            onCollect = { collecting = true },
+            onAlbum = { moving = true },
+            onCrop = { navigator.open(ShareRoute(shot.id)) },
             onExpense = openExpense,
             onVault = { if (shot.vaulted) scope.launch { KeepActions.takeOutOfVault(listOf(shot.id)) } else locking = true },
             onDismiss = { moreSheet = false },
         )
     }
+    if (collecting) CollectionPicker(listOf(shot.id)) { collecting = false }
+    if (moving) AlbumPicker(listOf(shot.id)) { moving = false }
     if (reminding) ReminderSheet(shot, found, onDismiss = { reminding = false })
     expense?.let { ExpenseSheet(it, onOpen = null, onDismiss = { expense = null }) }
     if (locking) VaultConfirm(setOf(shot.id), onDone = { locking = false; navigator.back() }, onDismiss = { locking = false })
@@ -313,6 +341,8 @@ fun foundIcon(type: String): ImageVector = when (FoundType.of(type)) {
     FoundType.Wifi -> Icons.Outlined.Wifi
     FoundType.Pass -> Icons.Outlined.ConfirmationNumber
     FoundType.Code -> Icons.Outlined.QrCode2
+    FoundType.Tracking -> Icons.Outlined.LocalShipping
+    FoundType.Coupon -> Icons.Outlined.LocalOffer
     FoundType.Money, null -> Icons.Outlined.AttachMoney
 }
 

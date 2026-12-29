@@ -6,8 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [Screenshot::class, ScreenshotFts::class, Found::class, CustomCategory::class, CategoryPrefs::class, Rule::class, Expense::class, SavedLink::class],
-    version = 3,
+    entities = [Screenshot::class, ScreenshotFts::class, Found::class, CustomCategory::class, CategoryPrefs::class, Rule::class, Expense::class, SavedLink::class, Collection::class, CollectionItem::class, SavedSearch::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -15,6 +15,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categories(): CategoryDao
     abstract fun expenses(): ExpenseDao
     abstract fun links(): LinkDao
+    abstract fun collections(): CollectionDao
+    abstract fun searches(): SearchDao
 
     companion object {
         fun create(context: Context): AppDatabase =

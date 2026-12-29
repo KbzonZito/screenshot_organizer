@@ -13,20 +13,30 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.HourglassBottom
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +44,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -44,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +64,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -65,17 +78,27 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
+import dev.martinvergara.capturas.ai.Function
+import dev.martinvergara.capturas.ai.ShoeboxAi
+import dev.martinvergara.capturas.ai.Status
+import dev.martinvergara.capturas.analysis.FoundType
+import dev.martinvergara.capturas.analysis.fold
 import dev.martinvergara.capturas.index.DateRange
 import dev.martinvergara.capturas.index.DateWords
 import dev.martinvergara.capturas.index.Keep
+import dev.martinvergara.capturas.index.SavedSearch
 import dev.martinvergara.capturas.index.SearchFilter
 import dev.martinvergara.capturas.index.SearchQuery
 import dev.martinvergara.capturas.model.allCategories
+import dev.martinvergara.capturas.settings.AppSettings
+import dev.martinvergara.capturas.settings.LocalAppSettings
+import dev.martinvergara.capturas.ui.AskRoute
 import dev.martinvergara.capturas.ui.Navigator
 import dev.martinvergara.capturas.ui.components.AppIcon
 import dev.martinvergara.capturas.ui.components.BoxBar
 import dev.martinvergara.capturas.ui.components.EmptyState
 import dev.martinvergara.capturas.ui.components.HandRow
+import dev.martinvergara.capturas.ui.components.NameDialog
 import dev.martinvergara.capturas.ui.components.SelectionBar
 import dev.martinvergara.capturas.ui.components.ThumbGrid
 import dev.martinvergara.capturas.ui.components.ThumbPages
@@ -90,8 +113,10 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class SearchViewModel : ViewModel() {
@@ -111,7 +136,7 @@ class SearchViewModel : ViewModel() {
  * the keyboard, where the thumb is.
  */
 @Composable
-fun SearchScreen(initialApp: String?, navigator: Navigator, vm: SearchViewModel = viewModel()) {
+fun SearchScreen(initialApp: String?, savedId: Long?, navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit, vm: SearchViewModel = viewModel()) {
     val filter by vm.filter.collectAsStateWithLifecycle()
     val items = vm.pages.items.collectAsLazyPagingItems()
     val count by vm.pages.count.collectAsStateWithLifecycle()
@@ -120,10 +145,26 @@ fun SearchScreen(initialApp: String?, navigator: Navigator, vm: SearchViewModel 
     var selected by rememberSaveable { mutableStateOf(emptySet<Long>()) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val recent = LocalAppSettings.current.recentSearches
+    val saved by remember { Graph.db.searches().all() }.collectAsStateWithLifecycle(emptyList())
+    val asSaved = remember(saved, filter) { saved.firstOrNull { SearchFilter.decode(it.filter) == filter } }
+    var naming by remember { mutableStateOf(false) }
+    var ai by remember { mutableStateOf<Status?>(null) }
+    fun remember() {
+        val text = filter.text.trim()
+        if (text.length >= 2) onUpdateSettings { s -> s.copy(recentSearches = (listOf(text) + s.recentSearches.filter { !it.equals(text, ignoreCase = true) }).take(8)) }
+    }
     BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
 
     LaunchedEffect(Unit) {
-        if (initialApp != null && vm.filter.value.app == null) vm.filter.value = vm.filter.value.copy(app = initialApp)
+        ai = ShoeboxAi.status(context)
+    }
+    LaunchedEffect(Unit) {
+        if (savedId != null) {
+            if (vm.filter.value.isEmpty) Graph.db.searches().all().first().firstOrNull { it.id == savedId }?.let { SearchFilter.decode(it.filter) }?.let { vm.filter.value = it }
+        } else if (initialApp != null && vm.filter.value.app == null) vm.filter.value = vm.filter.value.copy(app = initialApp)
         else if (initialApp == null) focus.requestFocus()
     }
     val dates = remember(filter.text, filter.dateWords) { if (filter.dateWords) DateWords.find(filter.text, LocalDate.now()) else null }
@@ -135,12 +176,17 @@ fun SearchScreen(initialApp: String?, navigator: Navigator, vm: SearchViewModel 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val found = count
             when {
-                found == null -> EmptyHint(stringResource(R.string.search_start))
+                found == null -> Start(
+                    recent, saved,
+                    onRecent = { t -> update { it.copy(text = t, dateWords = true) } },
+                    onSaved = { s -> SearchFilter.decode(s.filter)?.let { vm.filter.value = it } },
+                    onClear = { onUpdateSettings { it.copy(recentSearches = emptyList()) } },
+                )
                 found == 0 -> EmptyState(Icons.Outlined.SearchOff, stringResource(R.string.search_nothing), stringResource(R.string.search_nothing_body))
                 else -> ThumbGrid(
                     items = items,
                     selected = selected,
-                    onOpen = { t -> keyboard?.hide(); vm.pages.open(navigator, t.id, "search:${dates?.rest ?: filter.text}") },
+                    onOpen = { t -> keyboard?.hide(); remember(); vm.pages.open(navigator, t.id, "search:${dates?.rest ?: filter.text}") },
                     onSelect = { selected = it },
                     modifier = Modifier.statusBarsPadding(),
                     header = {
@@ -157,9 +203,10 @@ fun SearchScreen(initialApp: String?, navigator: Navigator, vm: SearchViewModel 
 
         AnimatedContent(selected.isNotEmpty(), label = "bottom") { selecting ->
             if (selecting) {
-                SelectionBar(selected, onClear = { selected = emptySet() })
+                SelectionBar(selected, onClear = { selected = emptySet() }, navigator = navigator)
             } else {
                 Column {
+                    Suggestions(filter, allCategories(custom).map { it.key to it.name }, apps.map { it.sourceApp }, ::update)
                     // Filters, scrolling sideways
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
@@ -178,6 +225,12 @@ fun SearchScreen(initialApp: String?, navigator: Navigator, vm: SearchViewModel 
                         Toggle(filter.hasLink, R.string.filter_link, Icons.Outlined.Link) { update { it.copy(hasLink = !it.hasLink) } }
                         Toggle(filter.hasDate, R.string.filter_date, Icons.Outlined.Event) { update { it.copy(hasDate = !it.hasDate) } }
                         Toggle(filter.hasPlace, R.string.filter_place, Icons.Outlined.Place) { update { it.copy(hasPlace = !it.hasPlace) } }
+                        listOf(
+                            Triple(FoundType.Coupon, R.string.filter_coupon, Icons.Outlined.LocalOffer),
+                            Triple(FoundType.Tracking, R.string.filter_tracking, Icons.Outlined.LocalShipping),
+                        ).forEach { (type, label, icon) ->
+                            Toggle(filter.found == type.name, label, icon) { update { it.copy(found = if (it.found == type.name) null else type.name) } }
+                        }
                     }
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
@@ -217,14 +270,23 @@ fun SearchScreen(initialApp: String?, navigator: Navigator, vm: SearchViewModel 
                                 textStyle = MaterialTheme.typography.titleMedium,
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); remember() }),
                                 colors = TextFieldDefaults.colors(
                                     focusedContainerColor = Color.Transparent,
                                     unfocusedContainerColor = Color.Transparent,
                                 ),
                                 modifier = Modifier.weight(1f).focusRequester(focus),
                             )
+                            if (ai?.has(Function.Ask) == true) {
+                                IconButton(onClick = { keyboard?.hide(); navigator.open(AskRoute(filter.text)) }) { Icon(Icons.Outlined.AutoAwesome, stringResource(R.string.ask_title)) }
+                            }
                             if (!filter.isEmpty) {
+                                IconButton(onClick = { if (asSaved != null) scope.launch { Graph.db.searches().delete(asSaved.id) } else naming = true }) {
+                                    Icon(
+                                        if (asSaved != null) Icons.Filled.Bookmark else Icons.Outlined.BookmarkAdd,
+                                        stringResource(if (asSaved != null) R.string.search_unsave else R.string.search_save),
+                                    )
+                                }
                                 IconButton(onClick = { vm.filter.value = SearchFilter() }) {
                                     Icon(Icons.Outlined.Close, stringResource(R.string.clear))
                                 }
@@ -234,6 +296,54 @@ fun SearchScreen(initialApp: String?, navigator: Navigator, vm: SearchViewModel 
                 }
             }
         }
+    }
+    if (naming) NameDialog(R.string.search_save, filter.text.trim(), onSave = { name ->
+        naming = false
+        scope.launch { Graph.db.searches().insert(SavedSearch(name = name, filter = filter.encode())) }
+    }, onDismiss = { naming = false })
+}
+
+/** Before typing: what was looked for lately and what was kept to look for again. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Start(recent: List<String>, saved: List<SavedSearch>, onRecent: (String) -> Unit, onSaved: (SavedSearch) -> Unit, onClear: () -> Unit) {
+    if (recent.isEmpty() && saved.isEmpty()) return EmptyHint(stringResource(R.string.search_start))
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState(), reverseScrolling = true).statusBarsPadding().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom),
+    ) {
+        if (saved.isNotEmpty()) {
+            Text(stringResource(R.string.searches_saved), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                saved.forEach { s -> AssistChip({ onSaved(s) }, { Text(s.name) }, leadingIcon = { Icon(Icons.Filled.Bookmark, null, Modifier.size(18.dp)) }) }
+            }
+        }
+        if (recent.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.searches_recent), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                TextButton(onClick = onClear) { Text(stringResource(R.string.clear)) }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                recent.forEach { t -> AssistChip({ onRecent(t) }, { Text(t) }, leadingIcon = { Icon(Icons.Outlined.History, null, Modifier.size(18.dp)) }) }
+            }
+        }
+    }
+}
+
+/** Apps and categories called like the last word typed: a tap turns the word into its filter. */
+@Composable
+private fun Suggestions(filter: SearchFilter, categories: List<Pair<String, String>>, apps: List<String>, update: ((SearchFilter) -> SearchFilter) -> Unit) {
+    val word = filter.text.substringAfterLast(' ')
+    val typed = fold(word)
+    if (typed.length < 2) return
+    fun like(name: String) = fold(name).split(' ').any { it.startsWith(typed) }
+    val inCategories = categories.filter { like(it.second) && it.first != filter.category }.take(3)
+    val inApps = apps.filter { like(it) && it != filter.app }.take(3)
+    if (inCategories.isEmpty() && inApps.isEmpty()) return
+    fun rest() = filter.text.removeSuffix(word).trim()
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        inCategories.forEach { (key, name) -> SuggestionChip({ update { it.copy(text = rest(), category = key) } }, { Text(stringResource(R.string.suggest_category, name)) }) }
+        inApps.forEach { app -> SuggestionChip({ update { it.copy(text = rest(), app = app) } }, { Text(stringResource(R.string.suggest_app, app)) }) }
     }
 }
 

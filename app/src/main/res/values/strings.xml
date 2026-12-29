@@ -393,12 +393,118 @@
         <item quantity="other">Temporary screenshots go to the trash after %1$d days, unless you keep them.</item>
     </plurals>
     <string-array name="whats_new">
-        <item>Shoebox has its own look: the box. Pick its color, the interior and how screenshots sit in Style.</item>
-        <item>Review new screenshots ten at a time: right keeps, left goes to the trash, up is temporary.</item>
-        <item>QR and bar codes are read too: connect to a Wi-Fi network, open a link or copy a code.</item>
-        <item>Search by date: \"receipts in december\", \"yesterday\", \"last week\".</item>
-        <item>Expenses adds up your receipts by month. Links keeps the ones you save.</item>
-        <item>Reminders, a vault behind your fingerprint and a weekly backup.</item>
+        <item>Collections: put together the screenshots of a trip or a purchase. One can be in several.</item>
+        <item>Join screenshots taken while scrolling into one long image.</item>
+        <item>Share a copy without the phone\'s bars and with private data covered.</item>
+        <item>Hold a finger on a screenshot to enlarge it, and lift it over a link or a code to copy it.</item>
+        <item>Parcels and coupons are found too, with a reminder before a coupon expires.</item>
+        <item>Save searches as dividers of the box, move screenshots to an album and choose your Obsidian note format.</item>
+        <item>On a tablet, the grid stays beside the open screenshot. And there is an optional companion, Shoebox AI.</item>
     </string-array>
     <string name="privacy_file">PRIVACY.md</string>
+    <string name="collections">Collections</string>
+    <string name="collections_none">No collections yet</string>
+    <string name="collections_none_body">Put together the screenshots of a trip, a purchase or a project. One screenshot can be in several.</string>
+    <string name="collections_ai">Suggest collections</string>
+    <string name="collections_ai_none">Nothing to put together. Collections come from screenshots Shoebox AI has already titled.</string>
+    <string name="collections_ai_create">Create collections</string>
+    <string name="collection_new">New collection</string>
+    <string name="collection_add">Add to a collection</string>
+    <string name="collection_remove">Take out of this collection</string>
+    <string name="collection_rename">Rename collection</string>
+    <string name="collection_delete">Delete collection</string>
+    <string name="collection_delete_body">Its screenshots stay where they are.</string>
+    <string name="collection_empty">Empty. Select screenshots, then More, to add them.</string>
+    <string name="album_move">Move to an album</string>
+    <string name="album_body">The files move to that album in your gallery. They stay in Shoebox.</string>
+    <string name="album_name">Album</string>
+    <string name="album_move_here">Move</string>
+    <string name="stitch">Join into one</string>
+    <string name="stitch_summary">One long image from screenshots taken while scrolling</string>
+    <string name="stitch_failed">They can\'t be joined</string>
+    <string name="stitch_failed_body">They must have the same size, be %1$d at most, and not make an image that is too long.</string>
+    <string name="stitch_not_saved">The image could not be saved</string>
+    <string name="share_editor">Crop and cover before sharing</string>
+    <string name="share_editor_summary">Shares a copy. The screenshot doesn\'t change</string>
+    <string name="share_editor_hint">Tap a line to cover or show it. Drag the edges to crop. Check it: some data can go unnoticed.</string>
+    <string name="share_editor_none">No private data found, but check it. Tap a line to cover it and drag the edges to crop.</string>
+    <string name="share_editor_bars">Without bars</string>
+    <string name="kind_card">Cards and accounts</string>
+    <string name="kind_secret">Passwords and codes</string>
+    <string name="kind_email">Emails</string>
+    <string name="kind_phone">Phones</string>
+    <string name="search_original">Find the original</string>
+    <string name="search_save">Save search</string>
+    <string name="search_unsave">Remove from saved</string>
+    <string name="searches_saved">Saved</string>
+    <string name="searches_recent">Recent</string>
+    <string name="suggest_category">In %1$s</string>
+    <string name="suggest_app">From %1$s</string>
+    <string name="filter_coupon">Coupons</string>
+    <string name="filter_tracking">Parcels</string>
+    <string name="settings_coupons">Remind me of coupons</string>
+    <string name="settings_coupons_summary">The day before they expire, when the screenshot shows the date</string>
+    <string name="weekly_note">Weekly summary</string>
+    <string name="weekly_note_summary">A note with last week\'s screenshots, by category</string>
+    <string name="weekly_note_title">Screenshots %1$s</string>
+    <string name="template">Note template</string>
+    <string name="template_default">Shoebox\'s own format</string>
+    <string name="template_variables">You can use:</string>
+    <string name="template_example">Start from an example</string>
+    <string name="template_reset">Back to the usual format</string>
+    <string name="ai_row">Smarter reading, optional</string>
+    <string name="ai_row_summary">Titles, summaries and answers with your own Claude key</string>
+    <string name="ai_what">A separate app that sends the text of your screenshots to Claude, with your own key. Shoebox never connects to the internet, with or without it, and everything works without it.</string>
+    <string name="ai_never">What never leaves</string>
+    <string name="ai_never_body">The vault, the apps below and screenshots you mark \"Don\'t use AI\". Card numbers, passwords and codes are covered on the phone first, but the filter can miss some.</string>
+    <string name="ai_apps">Apps left out</string>
+    <string name="ai_apps_body">Banks and password managers start left out. Tap one to change it, and check that yours are marked.</string>
+    <string name="ai_state">Now</string>
+    <string name="ai_none_on">Nothing is turned on. Choose what to use in Shoebox AI.</string>
+    <string name="ai_spent">%1$s of %2$s this month</string>
+    <string name="ai_old_send">Send</string>
+    <string name="ai_old_sent">Sent. The answers come within a day.</string>
+    <string name="ai_open">Open Shoebox AI</string>
+    <string name="ai_get">Get Shoebox AI</string>
+    <string name="ai_allow">Allow AI on this one</string>
+    <string name="ai_forbid">Don\'t use AI on this one</string>
+    <string name="ai_read">Title and summary</string>
+    <string name="ai_translate">Translate</string>
+    <string name="ai_format">Tidy up as a note</string>
+    <string name="ai_problem_off">Turn it on in Shoebox AI first</string>
+    <string name="ai_problem_no_key">Shoebox AI needs your key</string>
+    <string name="ai_problem_bad_key">Claude didn\'t accept the key. Check it in Shoebox AI</string>
+    <string name="ai_problem_cap">You reached this month\'s limit. You can raise it in Shoebox AI</string>
+    <string name="ai_problem_offline">No connection. Try again later</string>
+    <string name="ai_problem_busy">Claude is busy. Try again in a while</string>
+    <string name="ai_problem_credit">Your Claude account has no credit left</string>
+    <string name="ai_problem_refused">Claude declined to answer this one</string>
+    <string name="ai_problem_failed">Shoebox AI didn\'t answer. Check that both apps are up to date</string>
+    <string name="ask_title">Ask the box</string>
+    <string name="ask_hint">How much was the electricity?</string>
+    <string name="ask_send">Ask</string>
+    <string name="ask_body">Your phone picks the few screenshots that have to do with the question, and only their text is sent.</string>
+    <string name="ask_nothing">Nothing in the box has to do with that. Nothing was sent.</string>
+    <string name="ask_sources">From these screenshots</string>
+    <string name="ask_check">It can be wrong: check it in the screenshots.</string>
+    <plurals name="stitch_gaps">
+        <item quantity="one">%1$d join has nothing in common: one goes below the other.</item>
+        <item quantity="other">%1$d joins have nothing in common: one goes below the other.</item>
+    </plurals>
+    <plurals name="ai_on">
+        <item quantity="one">%1$d function on</item>
+        <item quantity="other">%1$d functions on</item>
+    </plurals>
+    <plurals name="ai_waiting">
+        <item quantity="one">%1$d screenshot waiting for an answer</item>
+        <item quantity="other">%1$d screenshots waiting for an answer</item>
+    </plurals>
+    <plurals name="ai_old">
+        <item quantity="one">Read %1$d old screenshot</item>
+        <item quantity="other">Read %1$d old screenshots</item>
+    </plurals>
+    <plurals name="ai_old_confirm">
+        <item quantity="one">The text of %1$d screenshot will be sent. It will cost about %2$s.</item>
+        <item quantity="other">The text of %1$d screenshots will be sent. It will cost about %2$s.</item>
+    </plurals>
 </resources>

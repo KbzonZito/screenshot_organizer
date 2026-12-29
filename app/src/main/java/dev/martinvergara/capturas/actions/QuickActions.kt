@@ -1,5 +1,6 @@
 package dev.martinvergara.capturas.actions
 
+import android.app.SearchManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -26,7 +27,7 @@ object QuickActions {
             FoundType.Place -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(found.value)))
             FoundType.Date -> calendarIntent(found, title)
             FoundType.Wifi -> WifiCode.parse(found.value)?.let(::wifiIntent)
-            FoundType.Money, FoundType.Pass, FoundType.Code, null -> null
+            FoundType.Money, FoundType.Pass, FoundType.Code, FoundType.Tracking, FoundType.Coupon, null -> null
         }
         // Codes show shortened: what gets copied is the whole thing
         val text = if (FoundType.of(found.type) in listOf(FoundType.Code, FoundType.Pass)) found.value else found.display
@@ -36,11 +37,13 @@ object QuickActions {
     /** Opens the calendar app with the event filled in; the user saves it there. */
     fun calendarIntent(found: Found, title: String?): Intent {
         val start = found.at ?: System.currentTimeMillis()
+        val name = found.title ?: title
         val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
             .putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, found.allDay)
-        if (!found.allDay) intent.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, start + TimeUnit.HOURS.toMillis(1))
-        if (!title.isNullOrBlank()) intent.putExtra(CalendarContract.Events.TITLE, title)
+        if (!found.allDay) intent.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, found.until?.takeIf { it > start } ?: (start + TimeUnit.HOURS.toMillis(1)))
+        if (!name.isNullOrBlank()) intent.putExtra(CalendarContract.Events.TITLE, name)
+        if (!found.place.isNullOrBlank()) intent.putExtra(CalendarContract.Events.EVENT_LOCATION, found.place)
         return intent
     }
 
@@ -50,6 +53,13 @@ object QuickActions {
             if (code.password != null) if (code.security == "SAE") setWpa3Passphrase(code.password) else setWpa2Passphrase(code.password)
         }.build()
         return Intent(Settings.ACTION_WIFI_ADD_NETWORKS).putParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST, arrayListOf(network))
+    }
+
+    /** Back to the page a screenshot came from: its title, searched in the browser. */
+    fun searchWeb(context: Context, words: String) {
+        val search = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, words)
+        val page = Intent(Intent.ACTION_VIEW, Uri.parse("https://duckduckgo.com/?q=" + Uri.encode(words)))
+        runCatching { context.startActivity(search) }.recoverCatching { context.startActivity(page) }
     }
 
     fun copy(context: Context, text: String) {

@@ -38,6 +38,10 @@ object Reminders {
     fun before(date: LocalDateTime, allDay: Boolean, now: LocalDateTime): LocalDateTime? =
         (if (allDay) date.toLocalDate().atTime(LocalTime.of(9, 0)) else date.minusHours(2)).takeIf { it.isAfter(now) }
 
+    /** For a coupon: the morning before its last day, or of that day when it is the only one left. */
+    fun dayBefore(end: LocalDateTime, now: LocalDateTime): LocalDateTime? =
+        listOf(end.toLocalDate().minusDays(1).atTime(10, 0), end.toLocalDate().atTime(9, 0)).firstOrNull { it.isAfter(now) }
+
     suspend fun set(context: Context, id: Long, at: Long) {
         Graph.db.screenshots().setReminder(id, at)
         schedule(context, id, at)

@@ -59,6 +59,19 @@ data class AppSettings(
     val firstUsedAt: Long = 0,
     /** The one-time "Is Shoebox useful?" card was answered. */
     val supportAsked: Boolean = false,
+    /** Obsidian note, with {{variables}}; blank = the usual one (see NoteTemplate). */
+    val noteTemplate: String = "",
+    /** A note in Obsidian every week with what was kept. */
+    val weeklyNote: Boolean = false,
+    /** Remind of a coupon the day before it runs out. */
+    val couponReminders: Boolean = true,
+    /** Newest first. */
+    val recentSearches: List<String> = emptyList(),
+    /** Apps the user changed from what [dev.martinvergara.capturas.ai.AiApps] decides on its own. */
+    val aiAllowed: List<String> = emptyList(),
+    val aiBlocked: List<String> = emptyList(),
+    /** Last week written to Obsidian ("2026-W52"). */
+    val weekNoted: String = "",
 )
 
 val LocalAppSettings = staticCompositionLocalOf { AppSettings() }
@@ -95,6 +108,13 @@ class SettingsRepository(private val context: Context) {
         val seenVersion = stringPreferencesKey("seen_version")
         val firstUsedAt = longPreferencesKey("first_used_at")
         val supportAsked = booleanPreferencesKey("support_asked")
+        val noteTemplate = stringPreferencesKey("note_template")
+        val weeklyNote = booleanPreferencesKey("weekly_note")
+        val couponReminders = booleanPreferencesKey("coupon_reminders")
+        val recentSearches = stringPreferencesKey("recent_searches")
+        val aiAllowed = stringPreferencesKey("ai_allowed")
+        val aiBlocked = stringPreferencesKey("ai_blocked")
+        val weekNoted = stringPreferencesKey("week_noted")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.read() }
@@ -131,6 +151,13 @@ class SettingsRepository(private val context: Context) {
             seenVersion = this[Keys.seenVersion] ?: defaults.seenVersion,
             firstUsedAt = this[Keys.firstUsedAt] ?: defaults.firstUsedAt,
             supportAsked = this[Keys.supportAsked] ?: defaults.supportAsked,
+            noteTemplate = this[Keys.noteTemplate] ?: defaults.noteTemplate,
+            weeklyNote = this[Keys.weeklyNote] ?: defaults.weeklyNote,
+            couponReminders = this[Keys.couponReminders] ?: defaults.couponReminders,
+            recentSearches = this[Keys.recentSearches]?.split('\n')?.filter { it.isNotBlank() } ?: defaults.recentSearches,
+            aiAllowed = this[Keys.aiAllowed]?.split('\n')?.filter { it.isNotBlank() } ?: defaults.aiAllowed,
+            aiBlocked = this[Keys.aiBlocked]?.split('\n')?.filter { it.isNotBlank() } ?: defaults.aiBlocked,
+            weekNoted = this[Keys.weekNoted] ?: defaults.weekNoted,
         )
     }
 
@@ -159,6 +186,13 @@ class SettingsRepository(private val context: Context) {
         this[Keys.seenVersion] = s.seenVersion
         this[Keys.firstUsedAt] = s.firstUsedAt
         this[Keys.supportAsked] = s.supportAsked
+        this[Keys.noteTemplate] = s.noteTemplate
+        this[Keys.weeklyNote] = s.weeklyNote
+        this[Keys.couponReminders] = s.couponReminders
+        this[Keys.recentSearches] = s.recentSearches.joinToString("\n")
+        this[Keys.aiAllowed] = s.aiAllowed.joinToString("\n")
+        this[Keys.aiBlocked] = s.aiBlocked.joinToString("\n")
+        this[Keys.weekNoted] = s.weekNoted
     }
 }
 

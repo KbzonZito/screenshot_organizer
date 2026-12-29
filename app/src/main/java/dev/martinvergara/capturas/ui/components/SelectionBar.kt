@@ -9,13 +9,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.outlined.BookmarkRemove
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.HourglassBottom
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.UnfoldLess
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,8 +41,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.actions.KeepActions
+import dev.martinvergara.capturas.actions.Stitch
+import dev.martinvergara.capturas.ui.Navigator
+import dev.martinvergara.capturas.ui.StitchRoute
 import dev.martinvergara.capturas.ui.vault.VaultConfirm
 import kotlinx.coroutines.launch
 
@@ -46,12 +55,22 @@ import kotlinx.coroutines.launch
  * place of the search, so the thumb doesn't travel.
  */
 @Composable
-fun SelectionBar(selected: Set<Long>, onClear: () -> Unit, inVault: Boolean = false) {
+fun SelectionBar(
+    selected: Set<Long>,
+    onClear: () -> Unit,
+    inVault: Boolean = false,
+    navigator: Navigator? = null,
+    /** The collection being looked at, to take them out of it. */
+    collection: Long? = null,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val tick = rememberTick()
     var picking by remember { mutableStateOf(false) }
     var locking by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
+    var collecting by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
     val trash = rememberTrash { ok -> if (ok) onClear() }
 
     BoxBar {
@@ -82,10 +101,10 @@ fun SelectionBar(selected: Set<Long>, onClear: () -> Unit, inVault: Boolean = fa
                     scope.launch { KeepActions.keep(selected) }
                     onClear()
                 }
-                BoxAction(Icons.Outlined.Lock, R.string.vault) { locking = true }
             }
             BoxAction(Icons.Outlined.Share, R.string.action_share) { shareScreenshots(context, selected) }
             BoxAction(Icons.Outlined.Delete, R.string.action_trash) { trash(selected) }
+            if (!inVault) BoxAction(Icons.Outlined.MoreVert, R.string.action_more) { more = true }
         }
     }
     if (picking) {
@@ -99,6 +118,26 @@ fun SelectionBar(selected: Set<Long>, onClear: () -> Unit, inVault: Boolean = fa
             onDismiss = { picking = false },
         )
     }
+    if (more) {
+        TitledSheet(pluralStringResource(R.plurals.selected_count, selected.size, selected.size), { more = false }) {
+            Column {
+                SheetRow(Icons.Outlined.CollectionsBookmark, R.string.collection_add, null) { more = false; collecting = true }
+                if (collection != null) SheetRow(Icons.Outlined.BookmarkRemove, R.string.collection_remove, null) {
+                    more = false
+                    scope.launch { Graph.db.collections().remove(collection, selected.toList()); onClear() }
+                }
+                if (navigator != null && selected.size in 2..Stitch.MAX) SheetRow(Icons.Outlined.UnfoldLess, R.string.stitch, stringResource(R.string.stitch_summary)) {
+                    more = false
+                    navigator.open(StitchRoute(selected.toList()))
+                    onClear()
+                }
+                SheetRow(Icons.Outlined.DriveFileMove, R.string.album_move, null) { more = false; moving = true }
+                SheetRow(Icons.Outlined.Lock, R.string.vault_put, null) { more = false; locking = true }
+            }
+        }
+    }
+    if (collecting) CollectionPicker(selected) { collecting = false; onClear() }
+    if (moving) AlbumPicker(selected) { moved -> moving = false; if (moved) onClear() }
     if (locking) VaultConfirm(selected, onDone = { locking = false; onClear() }, onDismiss = { locking = false })
 }
 

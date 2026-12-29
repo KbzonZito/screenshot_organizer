@@ -8,10 +8,12 @@ import dev.martinvergara.capturas.index.Expense
 import dev.martinvergara.capturas.index.SavedLink
 import dev.martinvergara.capturas.analysis.DuplicateIndex
 import dev.martinvergara.capturas.analysis.Duplicates
+import dev.martinvergara.capturas.index.Ai
 import dev.martinvergara.capturas.index.Analysis
 import dev.martinvergara.capturas.index.AppDatabase
 import dev.martinvergara.capturas.index.Found
 import dev.martinvergara.capturas.index.Keep
+import dev.martinvergara.capturas.index.SavedSearch
 import dev.martinvergara.capturas.index.Screenshot
 import dev.martinvergara.capturas.index.SearchFilter
 import dev.martinvergara.capturas.index.SearchQuery
@@ -167,8 +169,12 @@ class IndexTest {
         dao.setReminder(2, 9_999_999_999_999)
         db.expenses().save(Expense(2, "Bar", 700, "USD", 5, manual = true))
         db.links().insert(listOf(SavedLink("https://a.cl", "a.cl", null, 1)))
+        val trip = db.collections().insert(dev.martinvergara.capturas.index.Collection(name = "Viaje"))
+        db.collections().add(trip, listOf(1L, 2L))
+        db.searches().insert(SavedSearch(name = "Luz", filter = SearchFilter("luz").encode()))
+        dao.saveAi(2, "Boleta de luz", "Diciembre")
         val text = Backup.encode(Backup.collect(db))
-        assertTrue("\"version\": 2" in text)
+        assertTrue("\"version\": 3" in text)
         val copy = Backup.decode(text)
         assertEquals(1, Backup.decode("{}").version)
         val other = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java).allowMainThreadQueries().build()
@@ -177,7 +183,50 @@ class IndexTest {
         assertTrue(other.screenshots().get(1)!!.vaulted)
         assertEquals(9_999_999_999_999, other.screenshots().get(2)!!.remindAt)
         assertEquals(700L, other.expenses().of(listOf(2)).single().cents)
+        assertEquals("Viaje", other.collections().allNow().single().name)
+        assertEquals(setOf(1L, 2L), other.collections().items().map { it.screenshotId }.toSet())
+        assertEquals("luz", SearchFilter.decode(other.searches().all().first().single().filter)!!.text)
+        assertEquals("Boleta de luz", other.screenshots().get(2)!!.title)
+        // Twice changes nothing
+        Backup.restore(copy, other)
+        assertEquals(1, other.collections().allNow().size)
+        assertEquals(1, other.searches().all().first().size)
         assertEquals("https://a.cl", other.links().all().first().single().url)
         other.close()
+    }
+
+    @Test
+    fun collectionsCountAndListWhatIsNotInTheVault() = runBlocking {
+        dao.insertAll(listOf(shot(1), shot(2), shot(3)))
+        val c = db.collections()
+        val id = c.insert(dev.martinvergara.capturas.index.Collection(name = "Compra"))
+        c.add(id, listOf(1L, 2L, 3L))
+        c.add(id, listOf(2L))
+        dao.putInVault(listOf(3))
+        assertEquals(2 to 2L, c.all().first().single().let { it.count to it.cover })
+        assertEquals(listOf(2L, 1L), dao.ids(ThumbQuery.collection(id).ids()))
+        c.remove(id, listOf(1L))
+        assertEquals(listOf(2L), dao.ids(ThumbQuery.collection(id).ids()))
+        c.delete(id)
+        assertTrue(c.items().isEmpty())
+        assertEquals(3, dao.count())
+    }
+
+    @Test
+    fun theAiNeverGetsTheVaultBlockedAppsOrMarkedOnes() = runBlocking {
+        val text = "la boleta de la luz de diciembre"
+        dao.insertAll(listOf(shot(1, text = text), shot(2, text = text), shot(3, text = text).copy(sourceApp = "Banco"), shot(4, text = text)))
+        dao.putInVault(listOf(1))
+        dao.setAiState(listOf(2), Ai.NEVER)
+        val match = SearchQuery.matchAny(listOf("luz", "agua"))!!
+        assertEquals(listOf(4L), dao.candidates(match, 0, Long.MAX_VALUE, listOf("Banco")).map { it.id })
+        assertEquals(listOf(4L), dao.unreadByAi(Long.MAX_VALUE, listOf("Banco"), 10).map { it.id })
+        assertEquals(1, dao.unreadByAiCount(listOf("Banco")).first())
+        // An answer that arrives late doesn't touch one marked meanwhile
+        dao.saveAi(2, "x", "y")
+        assertEquals("", dao.get(2)!!.title)
+        dao.saveAi(4, "Cuenta de electricidad", "")
+        assertEquals(listOf(4L), dao.ids(SearchQuery.build(SearchFilter("electricidad")).ids()))
+        assertEquals(listOf(4L), dao.titled(listOf("Banco"), 10).map { it.id })
     }
 }

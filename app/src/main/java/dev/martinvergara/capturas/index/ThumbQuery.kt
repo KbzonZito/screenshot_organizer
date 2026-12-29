@@ -31,6 +31,7 @@ data class ThumbQuery(
         val ALL = ThumbQuery()
         val TEMPORARY = ThumbQuery("keepState = ${Keep.TEMPORARY}", order = "expiresAt ASC, id ASC")
         val VAULT = ThumbQuery(vaulted = true)
+        fun collection(id: Long) = ThumbQuery("id IN (SELECT screenshotId FROM collection_items WHERE collectionId = ?)", listOf(id))
         fun category(key: String) = ThumbQuery("category = ?", listOf(key))
     }
 }

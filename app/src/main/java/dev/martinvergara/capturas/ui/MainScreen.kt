@@ -157,7 +157,7 @@ fun MainScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppSett
             label = "box",
         ) { selecting ->
             if (selecting) {
-                SelectionBar(selected, onClear = { selected = emptySet() })
+                SelectionBar(selected, onClear = { selected = emptySet() }, navigator = navigator)
             } else {
                 MainBox(tab, small, navigator) { tab = it; small = false }
             }
