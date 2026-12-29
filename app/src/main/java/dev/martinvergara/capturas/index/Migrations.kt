@@ -19,5 +19,22 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(V1_2)
+    /** 0.6: vault, reminders, expenses and saved links. */
+    private val V2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE screenshots ADD COLUMN vaulted INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE screenshots ADD COLUMN remindAt INTEGER")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS expenses (screenshotId INTEGER NOT NULL, merchant TEXT NOT NULL, cents INTEGER NOT NULL, " +
+                    "currency TEXT NOT NULL, at INTEGER NOT NULL, manual INTEGER NOT NULL, excluded INTEGER NOT NULL, PRIMARY KEY(screenshotId), " +
+                    "FOREIGN KEY(screenshotId) REFERENCES screenshots(id) ON UPDATE NO ACTION ON DELETE CASCADE)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS links (url TEXT NOT NULL, display TEXT NOT NULL, sourceApp TEXT, takenAt INTEGER NOT NULL, " +
+                    "savedAt INTEGER NOT NULL, sentAt INTEGER, PRIMARY KEY(url))",
+            )
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(V1_2, V2_3)
 }

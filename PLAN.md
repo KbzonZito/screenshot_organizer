@@ -1,6 +1,6 @@
 # Shoebox: hoja de ruta
 
-> Estado: **0.2.0 publicada en GitHub**; próximo objetivo: 1.0 (ver "Camino a 1.0") · Creado: 2026-12-15
+> Estado: **0.6.0 publicada en GitHub** (reúne 0.3, 0.4, 0.5 y 0.6); próximo objetivo: 0.9, la candidata a 1.0 (ver "Camino a 1.0") · Creado: 2026-12-15
 > Organizador de capturas de pantalla para Android. Detecta cada captura nueva, la lee (OCR), la clasifica sola y permite buscarla por el texto que contiene y por la app de origen. Además, las capturas temporales se van a la papelera solas, detecta duplicados y ofrece acciones rápidas (guardar el link, crear un evento, mandar a Obsidian). Todo local: nada sale del teléfono.
 
 Niveles de pensamiento (esfuerzo sugerido para Claude):
@@ -161,14 +161,14 @@ Ya hay gente que puede tener 0.1.0 instalada: lo primero es poder cambiar la app
 
 ### 0.3: rendimiento con muchas capturas
 
-Hecho el 2026-12-28, **sin publicar**. Probado en el emulador con 5000 capturas; falta el S24.
+Hecho el 2026-12-28 y publicado en la 0.6.0. Probado en el emulador con 5000 capturas; falta el S24.
 
 | Qué | Cómo quedó | Estado |
 | --- | --- | --- |
 | **Paginar la cuadrícula** | Paging 3 con Room en Inicio, categorías, temporales y búsqueda. Al volver del detalle se mantiene el lugar aunque la captura haya cambiado, y cada pestaña recuerda el suyo. | ✅ |
 | **Búsqueda sin tope oculto** | Sin el corte en 2000. `bm25` no se puede usar: es de FTS5, y Room trabaja con FTS4. En su lugar, el filtro "Mejores primero" sube las que tienen la palabra completa. | ✅ |
 | **Duplicados por partes** | El grupo se guarda en el índice (esquema 2, con migración) y se actualiza al leer, editar o borrar cada captura. Un test al azar comprueba que da lo mismo que comparar todo. | ✅ |
-| **Baseline profile** | Módulo `:baselineprofile` y `scripts/baseline-profile.sh`. En el emulador la medición no es concluyente: según la prueba, abre de un 20 % más lento a un 8 % más rápido. | ⏳ Medir en el S24; si no mejora, se quita |
+| **Baseline profile** | Módulo `:baselineprofile` y `scripts/baseline-profile.sh`. En el emulador la medición no es concluyente: según la prueba, abre de un 20 % más lento a un 8 % más rápido. | Quitado de la 0.6.0: no se pudo demostrar que ayude y era de la interfaz anterior. Quedan el módulo y el script para medirlo en el S24 |
 | **Medir el backlog** | Entre 500 y 1200 capturas por minuto en el emulador, según lo cargado que esté: 5000 en 5 a 10 minutos. Leer 2 o 3 a la vez no mejora de forma clara, así que sigue de a una. Se guardan de a 10 para no recargar las listas con cada una. | ⏳ Ritmo y batería en el S24 |
 
 ### 0.4: organizar y encontrar mejor
@@ -203,6 +203,13 @@ Hecho el 2026-12-28, **sin publicar**. Probado en el emulador con 5000 capturas;
 
 - **Búsqueda por significado:** encontrar "la captura del vuelo" aunque diga "boarding pass", con un modelo de texto pequeño en el teléfono. Pesa y hay que medirlo en el S24.
 - **Gemini Nano** para clasificar o resumir, cuando haya una API estable de imágenes en el S24.
+
+## Estado tras la 0.6.0 (2026-12-29)
+
+- **Hecho:** La caja (0.4), organizar (0.5), acciones (0.6), los modelos de ML Kit otra vez dentro del APK y casi toda la lista de privacidad, README y proyecto de la 1.0.
+- **Falta para la 0.9:** probar en el S24 (nombres de One UI, batería, papelera de Samsung, perfil de arranque), TalkBack de punta a punta, Android 12, 14 y 17, tablet, versiones de prueba en `release.sh` y CI, imagen para compartir del repo, y revisar el nombre.
+- **Solo lo puede hacer Martín:** activar GitHub Sponsors (después se agrega `github: KbzonZito` a `FUNDING.yml`) y respaldar la clave de firma fuera del Mac.
+- **Shoebox AI** sigue sin empezar: es una app aparte, con su propio repo.
 
 ## Camino a 1.0 (solo GitHub, gratis, con donaciones)
 
@@ -245,29 +252,29 @@ Las tablas 0.4 y 0.5 de más arriba siguen siendo el detalle de cada función; *
 ### Lista para la 1.0
 
 **A. Privacidad y legal** 🟡
-- [ ] Aplicar la decisión 1. Si es (a): volver a los artefactos `com.google.mlkit:text-recognition` / `image-labeling`, el filtro `arm64-v8a` y las reglas de R8, y sacar `ModuleInstall` y la meta-data `DEPENDENCIES`. Probar el análisis en el APK de release.
-- [ ] `PRIVACY.md` (EN) y `PRIVACY.es.md`: qué lee la app, dónde queda (base de datos local), qué escribe en Obsidian (solo en la carpeta que eliges), qué se respalda (solo los ajustes van a la copia de Google, ya está así en `data_extraction_rules.xml`) y la ausencia de internet. Enlazada desde la app y el README.
-- [ ] Pantalla de **licencias de terceros** generada en la compilación (plugin AboutLibraries, sin internet) y aviso de los términos de ML Kit.
+- [x] Aplicar la decisión 1. Si es (a): volver a los artefactos `com.google.mlkit:text-recognition` / `image-labeling`, el filtro `arm64-v8a` y las reglas de R8, y sacar `ModuleInstall` y la meta-data `DEPENDENCIES`. Probar el análisis en el APK de release.
+- [x] `PRIVACY.md` (EN) y `PRIVACY.es.md`: qué lee la app, dónde queda (base de datos local), qué escribe en Obsidian (solo en la carpeta que eliges), qué se respalda (solo los ajustes van a la copia de Google, ya está así en `data_extraction_rules.xml`) y la ausencia de internet. Enlazada desde la app y el README.
+- [x] Pantalla de **licencias de terceros** generada en la compilación (plugin AboutLibraries, sin internet) y aviso de los términos de ML Kit.
 - [ ] Revisar el nombre: buscar "Shoebox" en GitHub y en tiendas para no chocar con una app activa del mismo rubro. El appId no cambia.
 
 **B. Distribución en GitHub** 🟢
-- [ ] **README nuevo** en inglés (+ `README.es.md`): qué hace en una línea, 4–6 capturas de la app (claro y oscuro), funciones, "sin internet" explicado, instalación paso a paso (permitir fuentes desconocidas), Obtainium, verificación, donaciones, compilar, licencia.
-- [ ] **Obtainium:** enlace de "Agregar a Obtainium" (`obtainium://add/…`) y una sola APK por release para que no haya que filtrar.
-- [ ] **Verificar la descarga:** la huella SHA-256 del certificado (`d51e7975…91cc79`) en el README, el SHA-256 de cada APK en las notas de la release (CI) y la [procedencia firmada por GitHub](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) (`actions/attest-build-provenance`, gratis en repos públicos) para que cualquiera compruebe que el APK salió de este código.
+- [x] **README nuevo** en inglés (+ `README.es.md`): qué hace en una línea, 4–6 capturas de la app (claro y oscuro), funciones, "sin internet" explicado, instalación paso a paso (permitir fuentes desconocidas), Obtainium, verificación, donaciones, compilar, licencia.
+- [x] **Obtainium:** enlace de "Agregar a Obtainium" (`obtainium://add/…`) y una sola APK por release para que no haya que filtrar.
+- [x] **Verificar la descarga:** la huella SHA-256 del certificado (`d51e7975…91cc79`) en el README, el SHA-256 de cada APK en las notas de la release (CI) y la [procedencia firmada por GitHub](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) (`actions/attest-build-provenance`, gratis en repos públicos) para que cualquiera compruebe que el APK salió de este código.
 - [ ] `release.sh` y CI aceptan versiones de prueba (`0.9.0-rc.1` → *pre-release* en GitHub, que Obtainium ignora salvo que el usuario quiera betas).
-- [ ] Descripción, temas (`android`, `screenshots`, `ocr`, `privacy`, `material-you`) e imagen para compartir del repo en GitHub.
+- [x] Descripción, temas (`android`, `screenshots`, `ocr`, `privacy`, `material-you`) e imagen para compartir del repo en GitHub.
 
 **C. Donaciones** 🟢
 - [ ] Activar GitHub Sponsors en la cuenta KbzonZito (lo haces tú: pide cuenta bancaria y datos fiscales).
-- [ ] `.github/FUNDING.yml` con `github: KbzonZito` y `ko_fi: kbzonzito` (botón "Sponsor" en el repo).
+- [x] `.github/FUNDING.yml` con `github: KbzonZito` y `ko_fi: kbzonzito` (botón "Sponsor" en el repo).
 - [ ] En la app: "Apoyar Shoebox" en Acerca de con las dos opciones (abre el navegador; no hace falta internet en la app) y la tarjeta única de la decisión 3.
 - [ ] Revisar que `ko-fi.com/kbzonzito` sea la misma página de Bookloft, o crear una propia de Shoebox.
 - [ ] Texto en el README y en Acerca de: "Gratis, sin anuncios y sin rastreo. Si te sirve, puedes apoyarla."
 
 **D. Dentro de la app** 🟡
-- [ ] **Pantalla Acerca de:** versión, novedades, código fuente, privacidad, licencias, apoyar, "Buscar actualizaciones" (abre la página de releases en el navegador) y "Informar un problema".
-- [ ] **Novedades tras actualizar:** una hoja con la sección del CHANGELOG de esa versión, incluida en el APK (sin internet).
-- [ ] **Informar un problema sin internet:** si la app se cae, guardar el error en un archivo local. "Informar un problema" arma el texto (versión, Android, modelo, últimos errores; sin capturas ni texto OCR), lo muestra para revisarlo y abre un issue nuevo en GitHub o lo comparte.
+- [x] **Pantalla Acerca de:** versión, novedades, código fuente, privacidad, licencias, apoyar, "Buscar actualizaciones" (abre la página de releases en el navegador) y "Informar un problema".
+- [x] **Novedades tras actualizar:** una hoja con la sección del CHANGELOG de esa versión, incluida en el APK (sin internet).
+- [x] **Informar un problema sin internet:** si la app se cae, guardar el error en un archivo local. "Informar un problema" arma el texto (versión, Android, modelo, últimos errores; sin capturas ni texto OCR), lo muestra para revisarlo y abre un issue nuevo en GitHub o lo comparte.
 - [ ] **Ícono final:** adaptativo con versión monocromática (íconos temáticos de Android 13+), revisado en claro, oscuro y en tamaño chico.
 - [ ] Revisar todos los textos en inglés (que suenen naturales, no traducidos) y la bienvenida de punta a punta.
 
@@ -281,9 +288,9 @@ Las tablas 0.4 y 0.5 de más arriba siguen siendo el detalle de cada función; *
 - [ ] **Datos 1.0:** congelar el esquema de la base de datos y el formato del respaldo (con número de versión) en la 0.9; desde ahí, solo migraciones.
 
 **F. Repo y mantenimiento** 🟢
-- [ ] Plantillas de issues en inglés (error / idea) que piden versión, Android y modelo, y `SECURITY.md` (cómo avisar un problema de seguridad en privado).
-- [ ] `CONTRIBUTING.md` corto: compilar, estilo, traducciones (EN y ES a la par).
-- [ ] Renovate o Dependabot para dependencias, agrupadas y una vez al mes.
+- [x] Plantillas de issues en inglés (error / idea) que piden versión, Android y modelo, y `SECURITY.md` (cómo avisar un problema de seguridad en privado).
+- [x] `CONTRIBUTING.md` corto: compilar, estilo, traducciones (EN y ES a la par).
+- [x] Renovate o Dependabot para dependencias, agrupadas y una vez al mes.
 - [ ] **Respaldo de la clave de firma:** `release.p12` y su contraseña guardados fuera del Mac en dos lugares (por ejemplo, el gestor de contraseñas y un disco externo cifrado). Es la misma clave de Bookloft: sin ella, ninguna de las dos apps puede volver a actualizarse.
 
 ### Después de la 1.0

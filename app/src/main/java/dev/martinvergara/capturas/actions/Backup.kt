@@ -4,11 +4,16 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
 import dev.martinvergara.capturas.Graph
+import dev.martinvergara.capturas.index.AppDatabase
 import dev.martinvergara.capturas.index.CategoryPrefs
 import dev.martinvergara.capturas.index.CustomCategory
+import dev.martinvergara.capturas.index.Expense
 import dev.martinvergara.capturas.index.Keep
 import dev.martinvergara.capturas.index.Rule
+import dev.martinvergara.capturas.index.SavedLink
 import dev.martinvergara.capturas.model.CategoryKey
+import dev.martinvergara.capturas.settings.BoxStyle
+import dev.martinvergara.capturas.work.Reminders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -17,44 +22,79 @@ import kotlinx.serialization.json.Json
 
 /**
  * Backup of what can't be rebuilt from the photos: categories and rules made by the user, and per
- * screenshot the hand-picked category, kept/temporary and notes. Screenshots are matched by file
+ * screenshot the hand-picked category, kept/temporary, notes, vault, reminders and corrected
+ * amounts; plus saved links and the look of the app. Screenshots are matched by file
  * name on import, so it also moves to a new phone with the screenshots copied over.
  */
 object Backup {
     @Serializable
     data class File(
+        /** Files from before 0.6 don't say it: those are 1. Newer fields have defaults, so any version reads the ones before it. */
         val version: Int = 1,
         val categories: List<Cat> = emptyList(),
         val rules: List<R> = emptyList(),
         val prefs: List<P> = emptyList(),
         val screenshots: List<S> = emptyList(),
+        val links: List<L> = emptyList(),
+        val style: BoxStyle? = null,
+        val myStyle: BoxStyle? = null,
     )
 
     @Serializable data class Cat(val id: Long, val name: String, val icon: String)
     @Serializable data class R(val field: String, val value: String, val category: String, val enabled: Boolean, val createdAt: Long)
     @Serializable data class P(val category: String, val temporaryDays: Int?)
-    @Serializable data class S(val name: String, val category: String?, val manual: Boolean, val keep: Int, val expiresAt: Long?, val note: String)
+    @Serializable data class S(
+        val name: String, val category: String?, val manual: Boolean, val keep: Int, val expiresAt: Long?, val note: String,
+        val vault: Boolean = false, val remindAt: Long? = null, val expense: E? = null,
+    )
+    @Serializable data class E(val merchant: String, val cents: Long, val currency: String, val at: Long, val excluded: Boolean)
+    @Serializable data class L(val url: String, val display: String, val app: String?, val takenAt: Long, val savedAt: Long, val sentAt: Long?)
 
-    private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
+    private const val VERSION = 2
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; prettyPrint = true }
 
     suspend fun export(context: Context, uri: Uri): Int = withContext(Dispatchers.IO) {
-        val db = Graph.db
+        val file = collect()
+        context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(encode(file).encodeToByteArray()) }
+        file.screenshots.size
+    }
+
+    fun encode(file: File): String = json.encodeToString(file)
+
+    suspend fun collect(db: AppDatabase = Graph.db): File {
+        val settings = Graph.settings.settings.first()
         val shots = db.screenshots().getAllWithUserData()
-        val file = File(
+        val expenses = shots.map { it.id }.chunked(500).flatMap { db.expenses().of(it) }.filter { it.manual || it.excluded }.associateBy { it.screenshotId }
+        return File(
+            version = VERSION,
             categories = db.categories().custom().first().map { Cat(it.id, it.name, it.icon) },
             rules = db.categories().rules().first().map { R(it.field, it.value, it.category, it.enabled, it.createdAt) },
             prefs = db.categories().prefsNow().map { P(it.category, it.temporaryDays) },
-            screenshots = shots.map { S(it.displayName, it.category, it.categoryManual, it.keepState, it.expiresAt, it.note) },
+            screenshots = shots.map { s ->
+                S(
+                    s.displayName, s.category, s.categoryManual, s.keepState, s.expiresAt, s.note, s.vaulted, s.remindAt,
+                    expenses[s.id]?.let { E(it.merchant, it.cents, it.currency, it.at, it.excluded) },
+                )
+            },
+            links = db.links().all().first().map { L(it.url, it.display, it.sourceApp, it.takenAt, it.savedAt, it.sentAt) },
+            style = settings.style,
+            myStyle = settings.myStyle,
         )
-        context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.encodeToString(file).encodeToByteArray()) }
-        shots.size
     }
 
     /** Returns how many screenshots got their data back. */
     suspend fun import(context: Context, uri: Uri): Int = withContext(Dispatchers.IO) {
         val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-        val file = json.decodeFromString<File>(text)
-        val db = Graph.db
+        val file = decode(text)
+        val restored = restore(file)
+        Graph.settings.update { it.copy(style = file.style ?: it.style, myStyle = file.myStyle ?: it.myStyle) }
+        Reminders.scheduleAll(context)
+        restored
+    }
+
+    fun decode(text: String): File = json.decodeFromString(text)
+
+    suspend fun restore(file: File, db: AppDatabase = Graph.db): Int {
         var restored = 0
         db.withTransaction {
             val existing = db.categories().custom().first()
@@ -81,9 +121,13 @@ object Backup {
                 if (s.manual && s.category != null) dao.setCategory(listOf(id), key(s.category)!!)
                 if (s.keep != Keep.NONE) dao.setKeep(listOf(id), s.keep, s.expiresAt)
                 if (s.note.isNotBlank()) dao.setNote(id, s.note)
+                if (s.vault) dao.putInVault(listOf(id))
+                s.remindAt?.let { dao.setReminder(id, it) }
+                s.expense?.let { db.expenses().save(Expense(id, it.merchant, it.cents, it.currency, it.at, manual = true, excluded = it.excluded)) }
                 restored++
             }
+            db.links().insert(file.links.map { SavedLink(it.url, it.display, it.app, it.takenAt, it.savedAt, it.sentAt) })
         }
-        restored
+        return restored
     }
 }

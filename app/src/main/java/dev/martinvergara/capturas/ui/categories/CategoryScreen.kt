@@ -9,16 +9,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,10 +46,9 @@ import dev.martinvergara.capturas.index.ThumbQuery
 import dev.martinvergara.capturas.model.CategoryIcon
 import dev.martinvergara.capturas.model.CategoryKey
 import dev.martinvergara.capturas.model.categoryInfo
-import dev.martinvergara.capturas.settings.LocalAppSettings
 import dev.martinvergara.capturas.ui.Navigator
+import dev.martinvergara.capturas.ui.components.BackBox
 import dev.martinvergara.capturas.ui.components.CategoryEditor
-import dev.martinvergara.capturas.ui.components.HandRow
 import dev.martinvergara.capturas.ui.components.SelectionBar
 import dev.martinvergara.capturas.ui.components.ThumbGrid
 import dev.martinvergara.capturas.ui.components.ThumbPages
@@ -74,7 +69,6 @@ fun CategoryScreen(key: String, navigator: Navigator, vm: CategoryViewModel = vi
     val custom by Graph.db.categories().custom().collectAsStateWithLifecycle(emptyList())
     val prefs by Graph.db.categories().prefs().collectAsStateWithLifecycle(emptyList())
     val info = categoryInfo(key, custom)
-    val settings = LocalAppSettings.current
     val scope = rememberCoroutineScope()
     var selected by rememberSaveable { mutableStateOf(emptySet<Long>()) }
     var editing by remember { mutableStateOf(false) }
@@ -86,15 +80,13 @@ fun CategoryScreen(key: String, navigator: Navigator, vm: CategoryViewModel = vi
     Column(Modifier.fillMaxSize()) {
         ThumbGrid(
             items = items,
-            columns = settings.gridColumns,
             selected = selected,
             onOpen = { t -> vm.pages.open(navigator, t.id, "category:$key") },
-            onToggle = { t -> selected = if (t.id in selected) selected - t.id else selected + t.id },
+            onSelect = { selected = it },
             modifier = Modifier.weight(1f),
             header = {
-                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 24.dp, start = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        info?.let { Icon(it.icon, null, Modifier.size(28.dp).padding(end = 8.dp)) }
                         Text(info?.name ?: "", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     count?.let {
@@ -126,14 +118,7 @@ fun CategoryScreen(key: String, navigator: Navigator, vm: CategoryViewModel = vi
             if (selecting) {
                 SelectionBar(selected, onClear = { selected = emptySet() })
             } else {
-                HandRow(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    FilledTonalIconButton(onClick = navigator::back, modifier = Modifier.size(56.dp)) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
-                    }
+                BackBox(navigator::back) {
                     if (customCategory != null) {
                         IconButton(onClick = { editing = true }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit_category)) }
                         IconButton(onClick = { deleting = true }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete_category)) }

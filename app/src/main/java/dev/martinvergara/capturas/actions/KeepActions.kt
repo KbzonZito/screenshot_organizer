@@ -1,7 +1,10 @@
 package dev.martinvergara.capturas.actions
 
 import dev.martinvergara.capturas.Graph
+import android.content.Context
+import dev.martinvergara.capturas.extras.RecentWidget
 import dev.martinvergara.capturas.index.Keep
+import dev.martinvergara.capturas.work.NewScreenshotNotification
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
@@ -28,6 +31,15 @@ object KeepActions {
     suspend fun setCategory(ids: Collection<Long>, key: String) {
         dao.setCategory(ids.toList(), key)
     }
+
+    /** Out of every list, the widget and the notifications. */
+    suspend fun putInVault(context: Context, ids: Collection<Long>) {
+        dao.putInVault(ids.toList())
+        ids.forEach { NewScreenshotNotification.cancel(context, it) }
+        runCatching { RecentWidget.refresh(context) }
+    }
+
+    suspend fun takeOutOfVault(ids: Collection<Long>) = dao.takeOutOfVault(ids.toList())
 
     suspend fun markReviewed(ids: Collection<Long>) {
         dao.markReviewed(ids.toList())

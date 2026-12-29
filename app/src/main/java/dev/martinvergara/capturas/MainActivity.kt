@@ -25,6 +25,7 @@ import dev.martinvergara.capturas.ui.CapturasApp
 import dev.martinvergara.capturas.ui.onboarding.OnboardingScreen
 import dev.martinvergara.capturas.ui.theme.CapturasTheme
 import dev.martinvergara.capturas.ui.theme.isDark
+import dev.martinvergara.capturas.ui.vault.Vault
 import dev.martinvergara.capturas.work.Jobs
 import dev.martinvergara.capturas.work.NewScreenshotNotification
 import kotlinx.coroutines.Job
@@ -102,12 +103,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         contentResolver.unregisterContentObserver(observer)
+        if (!isChangingConfigurations) Vault.lock()
         super.onStop()
     }
 
     private fun onAccessGranted() {
         hasAccess = true
-        lifecycleScope.launch { Graph.settings.update { it.copy(onboarded = true) } }
+        lifecycleScope.launch { Graph.settings.update { it.copy(onboarded = true, seenVersion = BuildConfig.VERSION_NAME.substringBefore('-')) } }
         Jobs.schedule(this)
         contentResolver.registerContentObserver(IMAGES, true, observer)
         lifecycleScope.launch { Jobs.syncAndQueue(applicationContext) }

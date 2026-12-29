@@ -5,8 +5,11 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.net.wifi.WifiNetworkSuggestion
 import android.provider.CalendarContract
+import android.provider.Settings
 import dev.martinvergara.capturas.analysis.FoundType
+import dev.martinvergara.capturas.analysis.WifiCode
 import dev.martinvergara.capturas.index.Found
 import java.util.concurrent.TimeUnit
 
@@ -22,9 +25,12 @@ object QuickActions {
             FoundType.Phone -> Intent(Intent.ACTION_DIAL, Uri.parse("tel:${found.value}"))
             FoundType.Place -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(found.value)))
             FoundType.Date -> calendarIntent(found, title)
-            FoundType.Money, null -> null
+            FoundType.Wifi -> WifiCode.parse(found.value)?.let(::wifiIntent)
+            FoundType.Money, FoundType.Pass, FoundType.Code, null -> null
         }
-        if (intent == null) copy(context, found.display) else runCatching { context.startActivity(intent) }.onFailure { copy(context, found.display) }
+        // Codes show shortened: what gets copied is the whole thing
+        val text = if (FoundType.of(found.type) in listOf(FoundType.Code, FoundType.Pass)) found.value else found.display
+        if (intent == null) copy(context, text) else runCatching { context.startActivity(intent) }.onFailure { copy(context, text) }
     }
 
     /** Opens the calendar app with the event filled in; the user saves it there. */
@@ -36,6 +42,14 @@ object QuickActions {
         if (!found.allDay) intent.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, start + TimeUnit.HOURS.toMillis(1))
         if (!title.isNullOrBlank()) intent.putExtra(CalendarContract.Events.TITLE, title)
         return intent
+    }
+
+    /** The system's own "Save this network?" screen, with the network filled in. */
+    private fun wifiIntent(code: WifiCode): Intent {
+        val network = WifiNetworkSuggestion.Builder().setSsid(code.ssid).setIsHiddenSsid(code.hidden).apply {
+            if (code.password != null) if (code.security == "SAE") setWpa3Passphrase(code.password) else setWpa2Passphrase(code.password)
+        }.build()
+        return Intent(Settings.ACTION_WIFI_ADD_NETWORKS).putParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST, arrayListOf(network))
     }
 
     fun copy(context: Context, text: String) {

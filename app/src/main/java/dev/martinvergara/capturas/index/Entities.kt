@@ -70,6 +70,10 @@ data class Screenshot(
     /** Seen in "Just in": accepted or corrected by the user. */
     val reviewed: Boolean = false,
     val indexedAt: Long = System.currentTimeMillis(),
+    /** In the vault: only shown there, after unlocking. The file itself stays where it was. */
+    @ColumnInfo(defaultValue = "0") val vaulted: Boolean = false,
+    /** When to bring it back with a notification (see Reminders). */
+    val remindAt: Long? = null,
 )
 
 /** MediaStore part of [Screenshot], for refreshing a row without touching the user's data. */
@@ -134,6 +138,36 @@ data class Found(
     val at: Long? = null,
     /** For dates: no time given. */
     val allDay: Boolean = false,
+)
+
+/** What a receipt says was paid. Read from the text until the user corrects it ([manual]). */
+@Entity(
+    tableName = "expenses",
+    foreignKeys = [ForeignKey(Screenshot::class, ["id"], ["screenshotId"], onDelete = ForeignKey.CASCADE)],
+)
+data class Expense(
+    @PrimaryKey val screenshotId: Long,
+    val merchant: String,
+    /** Hundredths, so adding up never drifts. */
+    val cents: Long,
+    /** Symbol or code as shown: "$", "USD", "EUR", "GBP". */
+    val currency: String,
+    val at: Long,
+    val manual: Boolean = false,
+    /** The user said this is not an expense. Kept, so reading it again doesn't bring it back. */
+    val excluded: Boolean = false,
+)
+
+/** A link the user chose to save. Outlives its screenshot. */
+@Entity(tableName = "links")
+data class SavedLink(
+    @PrimaryKey val url: String,
+    val display: String,
+    val sourceApp: String?,
+    val takenAt: Long,
+    val savedAt: Long = System.currentTimeMillis(),
+    /** When it was written to the Obsidian note; null if it wasn't. */
+    val sentAt: Long? = null,
 )
 
 @Entity(tableName = "custom_categories")

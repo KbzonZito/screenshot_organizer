@@ -9,6 +9,9 @@ on:
 
 permissions:
   contents: write
+  # Para firmar de dónde salió cada APK (attest-build-provenance)
+  id-token: write
+  attestations: write
 
 jobs:
   build:
@@ -78,6 +81,13 @@ jobs:
           path: shoebox-*.apk
           retention-days: 14
 
+      # Permite comprobar que el APK salió de este código: gh attestation verify
+      - name: Sign build provenance
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: shoebox-*.apk
+
       # Las etiquetas de versión (v1.2.3) publican una release con su parte del CHANGELOG
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -92,6 +102,7 @@ jobs:
             ' "$1"
           }
           # Español primero y después inglés
-          { section CHANGELOG.md; printf '\n---\n\n**English**\n'; section CHANGELOG.en.md; } > notes.md
+          { section CHANGELOG.md; printf '\n---\n\n**English**\n'; section CHANGELOG.en.md
+            printf '\n---\n\nSHA-256: `%s`\n' "$(sha256sum "shoebox-$VERSION.apk" | cut -d' ' -f1)"; } > notes.md
           gh release create "$GITHUB_REF_NAME" "shoebox-$VERSION.apk" \
             --title "Shoebox $VERSION" --notes-file notes.md --latest

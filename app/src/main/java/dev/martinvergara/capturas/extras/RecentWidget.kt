@@ -6,7 +6,12 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.util.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import dev.martinvergara.capturas.ui.theme.boxScheme
+import kotlinx.coroutines.flow.first
 import android.widget.RemoteViews
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.MainActivity
@@ -46,6 +51,10 @@ class RecentWidget : AppWidgetProvider() {
             val latest = Graph.db.screenshots().latest(3)
             val views = RemoteViews(context.packageName, R.layout.widget_recent)
             views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_title))
+            val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            val scheme = boxScheme(Graph.settings.settings.first().style, night, Color(context.getColor(android.R.color.system_accent1_200)))
+            views.setInt(R.id.widget_title, "setBackgroundColor", scheme.primaryContainer.toArgb())
+            views.setTextColor(R.id.widget_title, scheme.onPrimaryContainer.toArgb())
             val openApp = PendingIntent.getActivity(
                 context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
             )

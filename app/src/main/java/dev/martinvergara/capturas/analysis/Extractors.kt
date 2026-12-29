@@ -8,7 +8,10 @@ import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
 enum class FoundType {
-    Link, Email, Phone, Date, Place, Money;
+    Link, Email, Phone, Date, Place, Money,
+
+    /** From QR and bar codes: a Wi-Fi network, a boarding pass or ticket, or any other code. */
+    Wifi, Pass, Code;
 
     companion object {
         fun of(name: String): FoundType? = entries.firstOrNull { it.name == name }

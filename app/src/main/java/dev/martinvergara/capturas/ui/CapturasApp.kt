@@ -25,16 +25,26 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import dev.martinvergara.capturas.BuildConfig
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.settings.AppSettings
+import dev.martinvergara.capturas.settings.LocalAppSettings
+import dev.martinvergara.capturas.ui.about.AboutScreen
+import dev.martinvergara.capturas.ui.about.LicensesScreen
+import dev.martinvergara.capturas.ui.about.WhatsNewSheet
 import dev.martinvergara.capturas.ui.categories.CategoryScreen
 import dev.martinvergara.capturas.ui.categories.RulesScreen
 import dev.martinvergara.capturas.ui.components.TrashUndoHost
 import dev.martinvergara.capturas.ui.components.rememberTrash
 import dev.martinvergara.capturas.ui.detail.DetailScreen
 import dev.martinvergara.capturas.ui.duplicates.DuplicatesScreen
+import dev.martinvergara.capturas.ui.expenses.ExpensesScreen
+import dev.martinvergara.capturas.ui.links.LinksScreen
+import dev.martinvergara.capturas.ui.review.ReviewScreen
 import dev.martinvergara.capturas.ui.search.SearchScreen
+import dev.martinvergara.capturas.ui.settings.SettingsScreen
 import dev.martinvergara.capturas.ui.stats.StatsScreen
+import dev.martinvergara.capturas.ui.vault.VaultScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,6 +71,27 @@ data object DuplicatesRoute : NavKey
 
 @Serializable
 data object StatsRoute : NavKey
+
+@Serializable
+data object ReviewRoute : NavKey
+
+@Serializable
+data object ExpensesRoute : NavKey
+
+@Serializable
+data object LinksRoute : NavKey
+
+@Serializable
+data object VaultRoute : NavKey
+
+@Serializable
+data object SettingsRoute : NavKey
+
+@Serializable
+data object AboutRoute : NavKey
+
+@Serializable
+data object LicensesRoute : NavKey
 
 /** Something the activity was asked to do from outside (a notification). */
 sealed interface AppRequest {
@@ -141,6 +172,8 @@ private fun AppContent(
         if (request != null) onRequestHandled()
     }
 
+    News(onUpdateSettings)
+
     // The surface paints the theme background (the window one follows the system, not the app's theme)
     // and sets the default text color for every screen
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
@@ -162,8 +195,26 @@ private fun AppContent(
                 entry<RulesRoute> { RulesScreen(navigator) }
                 entry<DuplicatesRoute> { DuplicatesScreen(navigator) }
                 entry<StatsRoute> { StatsScreen(navigator) }
+                entry<ReviewRoute> { ReviewScreen(navigator) }
+                entry<ExpensesRoute> { ExpensesScreen(navigator) }
+                entry<LinksRoute> { LinksScreen(navigator) }
+                entry<VaultRoute> { VaultScreen(navigator) }
+                entry<SettingsRoute> { SettingsScreen(navigator, onUpdateSettings) }
+                entry<AboutRoute> { AboutScreen(navigator) }
+                entry<LicensesRoute> { LicensesScreen(navigator) }
             },
         )
+    }
+}
+
+/** Once after an update. A fresh install has nothing new to tell. */
+@Composable
+private fun News(onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit) {
+    val settings = LocalAppSettings.current
+    val version = BuildConfig.VERSION_NAME.substringBefore('-')
+    if (settings.seenVersion != version && settings.onboarded) WhatsNewSheet { onUpdateSettings { it.copy(seenVersion = version) } }
+    LaunchedEffect(Unit) {
+        if (settings.firstUsedAt == 0L) onUpdateSettings { it.copy(firstUsedAt = System.currentTimeMillis()) }
     }
 }
 

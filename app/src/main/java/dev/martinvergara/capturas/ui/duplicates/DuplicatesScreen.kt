@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -17,15 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FilterNone
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,8 +41,9 @@ import dev.martinvergara.capturas.index.Analysis
 import dev.martinvergara.capturas.index.Keep
 import dev.martinvergara.capturas.index.Thumb
 import dev.martinvergara.capturas.ui.Navigator
+import dev.martinvergara.capturas.ui.components.BackBox
 import dev.martinvergara.capturas.ui.components.EmptyState
-import dev.martinvergara.capturas.ui.components.HandRow
+import dev.martinvergara.capturas.ui.components.SolidButton
 import dev.martinvergara.capturas.ui.components.ThumbCell
 import dev.martinvergara.capturas.ui.components.rememberTrash
 
@@ -78,7 +72,7 @@ fun DuplicatesScreen(navigator: Navigator) {
                 else -> LazyColumn(
                     Modifier.fillMaxSize().statusBarsPadding(),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
                 ) {
                     item {
                         Text(stringResource(R.string.duplicates_title), style = MaterialTheme.typography.headlineMedium)
@@ -99,32 +93,21 @@ fun DuplicatesScreen(navigator: Navigator) {
                 }
             }
         }
-        HandRow(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            FilledTonalIconButton(onClick = navigator::back, modifier = Modifier.size(56.dp)) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
-            }
-            Button(
+        BackBox(navigator::back) {
+            SolidButton(
+                pluralStringResource(R.plurals.trash_n, marked.size, marked.size, Formatter.formatShortFileSize(context, bytes)),
                 onClick = { trash(marked) },
+                modifier = Modifier.weight(1f),
+                icon = Icons.Outlined.Delete,
                 enabled = marked.isNotEmpty(),
-                modifier = Modifier.weight(1f).height(56.dp),
-            ) {
-                Icon(Icons.Outlined.Delete, null)
-                Text(
-                    pluralStringResource(R.plurals.trash_n, marked.size, marked.size, Formatter.formatShortFileSize(context, bytes)),
-                    Modifier.padding(start = 8.dp),
-                )
-            }
+            )
         }
     }
 }
 
 @Composable
 private fun GroupRow(group: DuplicateGroup, marked: Set<Long>, onToggle: (Long) -> Unit, onOpen: (Long) -> Unit) {
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.animateContentSize()) {
+    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.animateContentSize()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(if (group.exact) R.string.duplicates_exact else R.string.duplicates_near) +

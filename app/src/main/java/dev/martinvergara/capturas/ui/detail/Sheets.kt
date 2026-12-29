@@ -15,8 +15,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.NoteAdd
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -35,9 +39,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
@@ -46,6 +52,7 @@ import dev.martinvergara.capturas.analysis.FoundType
 import dev.martinvergara.capturas.index.Analysis
 import dev.martinvergara.capturas.index.Found
 import dev.martinvergara.capturas.index.Screenshot
+import dev.martinvergara.capturas.ui.components.SolidButton
 import dev.martinvergara.capturas.ui.components.formatDate
 import dev.martinvergara.capturas.ui.components.openInGallery
 import kotlinx.coroutines.CoroutineScope
@@ -112,12 +119,14 @@ fun MoreSheet(
     vaultReady: Boolean,
     onObsidian: (String) -> Unit,
     onSaveLinks: () -> Unit,
+    onRemind: () -> Unit,
+    onExpense: () -> Unit,
+    onVault: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     var note by remember { mutableStateOf(shot.note) }
     val links = found.count { it.type == FoundType.Link.name }
-    val transparent = ListItemDefaults.colors(containerColor = Color.Transparent)
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -141,22 +150,15 @@ fun MoreSheet(
                 Text(shot.relativePath, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.open_in_gallery)) },
-                leadingContent = { Icon(Icons.Outlined.PhotoLibrary, null) },
-                colors = transparent,
-                modifier = Modifier.clickableRow { openInGallery(context, shot.id); onDismiss() },
-            )
+            SheetRow(Icons.Outlined.PhotoLibrary, R.string.open_in_gallery, null) { openInGallery(context, shot.id); onDismiss() }
+            SheetRow(Icons.Outlined.NotificationsNone, R.string.remind_me, shot.remindAt?.let { formatDate(it) }) { onDismiss(); onRemind() }
+            if (links > 0) SheetRow(Icons.Outlined.Link, R.string.save_links, pluralStringResource(R.plurals.links_found, links, links)) { onSaveLinks(); onDismiss() }
+            SheetRow(Icons.Outlined.ReceiptLong, R.string.expense_add, null) { onDismiss(); onExpense() }
+            SheetRow(
+                if (shot.vaulted) Icons.Outlined.LockOpen else Icons.Outlined.Lock,
+                if (shot.vaulted) R.string.vault_take_out else R.string.vault_put, null,
+            ) { onDismiss(); onVault() }
             if (vaultReady) {
-                if (links > 0) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.save_links)) },
-                        supportingContent = { Text(pluralStringResource(R.plurals.links_found, links, links)) },
-                        leadingContent = { Icon(Icons.Outlined.Link, null) },
-                        colors = transparent,
-                        modifier = Modifier.clickableRow { onSaveLinks(); onDismiss() },
-                    )
-                }
                 Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = note,
@@ -165,10 +167,7 @@ fun MoreSheet(
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    FilledTonalButton(onClick = { onObsidian(note); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.NoteAdd, null)
-                        Text(stringResource(R.string.send_to_obsidian), Modifier.padding(start = 8.dp))
-                    }
+                    SolidButton(stringResource(R.string.send_to_obsidian), { onObsidian(note); onDismiss() }, Modifier.fillMaxWidth(), Icons.Outlined.NoteAdd)
                 }
             } else {
                 Text(
@@ -182,4 +181,11 @@ fun MoreSheet(
     }
 }
 
-private fun Modifier.clickableRow(onClick: () -> Unit) = clickable(onClick = onClick)
+@Composable
+private fun SheetRow(icon: ImageVector, title: Int, summary: String?, onClick: () -> Unit) = ListItem(
+    headlineContent = { Text(stringResource(title)) },
+    supportingContent = summary?.let { { Text(it) } },
+    leadingContent = { Icon(icon, null) },
+    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+)

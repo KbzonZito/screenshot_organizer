@@ -5,24 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,10 +43,11 @@ import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.index.Rule
 import dev.martinvergara.capturas.model.categoryInfo
-import dev.martinvergara.capturas.ui.components.HandRow
 import dev.martinvergara.capturas.ui.Navigator
+import dev.martinvergara.capturas.ui.components.BackBox
 import dev.martinvergara.capturas.ui.components.CategoryPicker
 import dev.martinvergara.capturas.ui.components.EmptyState
+import dev.martinvergara.capturas.ui.components.SolidButton
 import dev.martinvergara.capturas.work.Reclassify
 import kotlinx.coroutines.launch
 
@@ -69,7 +63,7 @@ fun RulesScreen(navigator: Navigator) {
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().statusBarsPadding(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
         ) {
             item {
@@ -86,7 +80,7 @@ fun RulesScreen(navigator: Navigator) {
             }
             items(list.orEmpty(), key = { it.id }) { rule ->
                 val category = categoryInfo(rule.category, custom)
-                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.animateItem()) {
+                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.animateItem()) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(if (rule.field == "app") Icons.Outlined.Apps else Icons.Outlined.TextFields, null)
                         Column(Modifier.weight(1f)) {
@@ -106,18 +100,8 @@ fun RulesScreen(navigator: Navigator) {
                 }
             }
         }
-        HandRow(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            FilledTonalIconButton(onClick = navigator::back, modifier = Modifier.size(56.dp)) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
-            }
-            Button(onClick = { adding = true }, modifier = Modifier.weight(1f).height(56.dp)) {
-                Icon(Icons.Outlined.Add, null)
-                Text(stringResource(R.string.rule_new), Modifier.padding(start = 8.dp))
-            }
+        BackBox(navigator::back) {
+            SolidButton(stringResource(R.string.rule_new), { adding = true }, Modifier.weight(1f), Icons.Outlined.Add)
         }
     }
     if (adding) {

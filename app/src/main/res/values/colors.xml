@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#00696D</color>
-    <color name="brand_deep">#004F52</color>
-    <color name="splash_background">#F5FAFA</color>
+    <color name="brand">#FFCB3D</color>
+    <color name="brand_ink">#1A1A18</color>
+    <color name="splash_background">#FFFFFF</color>
+    <color name="widget_interior">#FFFFFF</color>
+    <color name="widget_thumb">#EDEDEA</color>
 </resources>

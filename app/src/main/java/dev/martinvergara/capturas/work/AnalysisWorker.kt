@@ -9,7 +9,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.google.mlkit.common.MlKitException
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.analysis.Analyzer
 import dev.martinvergara.capturas.extras.RecentWidget
@@ -30,12 +29,6 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val dao = Graph.db.screenshots()
         val analyzer = Analyzer(applicationContext)
         val started = System.currentTimeMillis()
-        // Models not on the phone yet (first run, or no Play services): leave everything pending
-        // and try again later, with WorkManager's growing delay
-        if (!analyzer.modelsReady()) {
-            analyzer.close()
-            return Result.retry()
-        }
         try {
             val fresh = inputData.getLongArray(KEY_FRESH)?.toList().orEmpty()
             if (fresh.isNotEmpty()) {
@@ -73,10 +66,6 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
             analyzer.analyze(shot, Graph.db.categories().enabledRules())
         } catch (e: CancellationException) {
             throw e // stopped by the system, not a bad file: it stays pending
-        } catch (e: MlKitException) {
-            // The model went missing or is busy: keep it pending for the next run
-            if (e.errorCode != MlKitException.UNAVAILABLE) dao.setAnalysisState(shot.id, Analysis.FAILED)
-            null
         } catch (e: Exception) {
             // Deleted meanwhile, unreadable or corrupt: don't retry forever
             dao.setAnalysisState(shot.id, Analysis.FAILED)
@@ -90,7 +79,10 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         Graph.db.withTransaction {
             results.forEach { result ->
                 // Gone from the index while it was being read: there is nothing to save it on
-                if (dao.saveAnalysis(result.screenshot, result.found)) Graph.duplicates.place(result.screenshot.id)
+                if (dao.saveAnalysis(result.screenshot, result.found)) {
+                    Graph.db.expenses().saveRead(result.screenshot.id, result.expense)
+                    Graph.duplicates.place(result.screenshot.id)
+                }
             }
         }
     }

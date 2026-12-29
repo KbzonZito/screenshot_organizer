@@ -24,7 +24,7 @@ object Classifier {
      * Bump when the scoring changes: screenshots not sorted by hand get sorted again on the next
      * start (no OCR needed), so old screenshots benefit too. See Reclassify.upgradeIfNeeded.
      */
-    const val VERSION = 3
+    const val VERSION = 4
 
     private val appHints: Map<Category, List<String>> = mapOf(
         Category.Chat to listOf("whatsapp", "telegram", "messages", "mensajes", "signal", "messenger", "discord", "slack", "line", "wechat", "teams", "google chat"),
@@ -85,6 +85,8 @@ object Classifier {
         (count[FoundType.Money] ?: 0).let { if (it > 0) add(Category.Receipt, 1.5f + minOf(it, 4) * 0.5f) }
         (count[FoundType.Place] ?: 0).let { if (it > 0) add(Category.Place, 2.5f) }
         (count[FoundType.Link] ?: 0).let { if (it > 0) add(Category.Web, 1f + minOf(it, 3) * 0.5f) }
+        // Boarding passes and tickets use their own kinds of code
+        if ((count[FoundType.Pass] ?: 0) > 0) add(Category.Event, 4f)
         (count[FoundType.Date] ?: 0).let { if (it > 0) add(Category.Event, 1f) }
         // A date together with a place or event words is a plan (concert, flight, booking),
         // even when it was seen in a browser that also shows a link

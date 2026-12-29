@@ -19,6 +19,7 @@ import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.analysis.Classifier
 import dev.martinvergara.capturas.analysis.FoundType
 import dev.martinvergara.capturas.analysis.OcrLines
+import dev.martinvergara.capturas.analysis.Receipts
 import dev.martinvergara.capturas.analysis.Signals
 import dev.martinvergara.capturas.index.Rule
 import dev.martinvergara.capturas.index.Screenshot
@@ -72,6 +73,7 @@ class CleanupWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<CleanupWorker>(12, TimeUnit.HOURS).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork("cleanup", ExistingPeriodicWorkPolicy.KEEP, request)
+            BackupWorker.schedule(context)
         }
     }
 }
@@ -88,6 +90,11 @@ object Reclassify {
         }
         if (settings.classifierVersion >= Classifier.VERSION) return
         run()
+        // Receipts sorted by hand are not touched above, but their amounts are new too
+        val dao = Graph.db.screenshots()
+        dao.sortedByHand().forEach { id -> dao.get(id)?.let { readExpense(it) } }
+        // Before 4 nobody looked for QR codes: every screenshot is read again in the background
+        if (settings.classifierVersion < 4) dao.readAllAgain()
         Graph.settings.update { it.copy(classifierVersion = Classifier.VERSION) }
     }
 
@@ -105,9 +112,17 @@ object Reclassify {
 
     private suspend fun sort(shot: Screenshot, rules: List<Rule>) {
         val dao = Graph.db.screenshots()
-        val found = dao.foundNow(shot.id).mapNotNull { FoundType.of(it.type) }
-        val signals = Signals(shot.sourceApp, shot.text, shot.labels.split(' ').filter { it.isNotBlank() }, found, OcrLines.decode(shot.lines).size)
+        val things = dao.foundNow(shot.id)
+        readExpense(shot)
+        val found = things.mapNotNull { FoundType.of(it.type) }
+        val lines = OcrLines.decode(shot.lines)
+        val signals = Signals(shot.sourceApp, shot.text, shot.labels.split(' ').filter { it.isNotBlank() }, found, lines.size)
         val verdict = Classifier.classify(signals, rules)
         if (verdict.category != shot.category) dao.setAutoCategory(shot.id, verdict.category, verdict.confidence)
+    }
+
+    private suspend fun readExpense(shot: Screenshot) {
+        val dates = Graph.db.screenshots().foundNow(shot.id).filter { it.type == FoundType.Date.name }.mapNotNull { it.at }
+        Graph.db.expenses().saveRead(shot.id, Receipts.expense(shot.id, OcrLines.decode(shot.lines), shot.sourceApp, shot.dateTaken, dates))
     }
 }

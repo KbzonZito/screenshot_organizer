@@ -50,6 +50,8 @@ android {
         release {
             signingConfig = signingConfigs.getByName(if (keystorePath != null) "release" else "debug")
             isMinifyEnabled = true
+            // The ML Kit models carry native code for every processor: phones with Android 12 or newer use this one
+            ndk { abiFilters += "arm64-v8a" }
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             resValue("string", "app_name", "Shoebox")
@@ -101,7 +103,6 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.icons.extended)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.material.kolor)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
@@ -111,7 +112,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.mlkit.text)
     implementation(libs.mlkit.labels)
-    implementation(libs.play.services.base)
+    implementation(libs.mlkit.barcode)
     implementation(libs.coroutines.play)
     implementation(libs.documentfile)
     implementation(libs.profileinstaller)

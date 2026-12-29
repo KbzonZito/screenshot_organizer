@@ -4,7 +4,6 @@
     <string name="tab_home">Home</string>
     <string name="tab_categories">Categories</string>
     <string name="tab_temporary">Temporary</string>
-    <string name="tab_settings">Settings</string>
 
     <!-- Home -->
     <string name="home_title">Screenshots</string>
@@ -14,7 +13,6 @@
 
     <!-- Categories -->
     <string name="categories_title">Categories</string>
-    <string name="categories_body">Screenshots get sorted on their own. You can fix a category and turn it into a rule.</string>
     <string name="category_receipt">Receipts</string>
     <string name="category_code">Code</string>
     <string name="category_chat">Chats</string>
@@ -32,14 +30,9 @@
 
     <!-- Settings -->
     <string name="settings">Settings</string>
-    <string name="settings_appearance">Appearance</string>
-    <string name="settings_theme">Theme</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="settings_dynamic_color">Wallpaper colors</string>
-    <string name="settings_dynamic_color_summary">Use the colors of your wallpaper</string>
-    <string name="settings_accent">Accent color</string>
     <string name="settings_language">Language</string>
     <string name="language_system">System</string>
     <string name="settings_haptics">Vibration</string>
@@ -101,7 +94,7 @@
     <string name="note">Note</string>
     <string name="note_hint">Add a note, it’s searchable too</string>
     <string name="open_in_gallery">Open in Gallery</string>
-    <string name="save_links">Save links to Obsidian</string>
+    <string name="save_links">Save links</string>
 
     <!-- Obsidian -->
     <string name="obsidian_note">Note for Obsidian</string>
@@ -123,7 +116,7 @@
     <string name="obsidian_notes_folder">Notes folder</string>
     <string name="obsidian_attachments">Attachments folder</string>
     <string name="obsidian_disconnect">Disconnect vault</string>
-    <string name="share_label">Send to Obsidian</string>
+    <string name="share_label">Save with Shoebox</string>
 
     <!-- Search -->
     <string name="search_start">Type words you remember, or pick a filter</string>
@@ -152,7 +145,6 @@
     <string name="expired">Expired</string>
     <string name="expired_body">They go to the system trash, where you can restore them for 30 days.</string>
     <string name="expires_today">Today</string>
-    <string name="temporary_list_hint">Temporary screenshots go to the trash after %1$d days unless you keep them.</string>
     <string name="expired_notification">Tap to move them to the trash</string>
     <string name="expiring_notification">Keep any you still need</string>
 
@@ -180,7 +172,6 @@
     <string name="welcome_open_settings">Open settings</string>
 
     <!-- Settings -->
-    <string name="settings_layout">Layout</string>
     <string name="settings_hand">Hand</string>
     <string name="settings_hand_summary">Back and main buttons go on this side</string>
     <string name="hand_right">Right</string>
@@ -283,4 +274,131 @@
         <item quantity="one">%1$d screenshot moved to the trash</item>
         <item quantity="other">%1$d screenshots moved to the trash</item>
     </plurals>
+
+    <!-- 0.6 -->
+    <string name="screenshot">Screenshot</string>
+    <string name="kept">Kept</string>
+    <string name="action_select">Select</string>
+    <string name="copy">Copy</string>
+    <string name="next">Next</string>
+    <string name="got_it">Got it</string>
+    <string name="tab_style">Style</string>
+    <string name="review_n">Review %1$d</string>
+    <string name="filter_dates">Dates</string>
+    <string name="last_7_days">Last 7 days</string>
+    <string name="this_month">This month</string>
+    <string name="vault">Vault</string>
+    <string name="vault_put">Put in vault</string>
+    <string name="vault_take_out">Take out</string>
+    <string name="vault_empty">The vault is empty</string>
+    <string name="vault_locked">The vault is locked</string>
+    <string name="vault_body">Not shown in Home, search, the widget or notifications. The files are still in your Gallery.</string>
+    <string name="vault_explain">It will only be shown in the vault, which opens with your fingerprint, face or screen lock.\n\nThe file does not move and is not encrypted: your Gallery and other apps with access to photos can still see it.</string>
+    <string name="vault_needs_lock">The vault needs a screen lock. Set one in your phone\'s settings first.</string>
+    <string name="vault_unlock">Unlock</string>
+    <string name="vault_unlock_title">Open the vault</string>
+    <string name="review_empty">Nothing to review</string>
+    <string name="review_empty_body">New screenshots wait here until you decide what to do with them.</string>
+    <string name="review_done">Done for now</string>
+    <string name="review_summary">Kept: %1$d · Temporary: %2$d · To the trash: %3$d</string>
+    <string name="review_more">Next ones</string>
+    <string name="expenses">Expenses</string>
+    <string name="expenses_none">No expenses yet</string>
+    <string name="expenses_none_body">Amounts are read from your screenshots of receipts. You can also add one from any screenshot, in More.</string>
+    <string name="expenses_export">Export to CSV</string>
+    <string name="expenses_exported">Expenses exported</string>
+    <string name="expenses_export_failed">The file could not be written</string>
+    <string name="expense_merchant">Where</string>
+    <string name="expense_amount">Amount</string>
+    <string name="expense_not">Not an expense</string>
+    <string name="expense_open">See screenshot</string>
+    <string name="expense_add">Expense</string>
+    <string name="links">Links</string>
+    <string name="links_none">No saved links</string>
+    <string name="links_none_body">Save the links in a screenshot from More, or share one to Shoebox from another app.</string>
+    <string name="save_links_here">Save links</string>
+    <string name="share_no_links">There are no links in this text</string>
+    <string name="remind_me">Remind me</string>
+    <string name="remind_tonight">Tonight</string>
+    <string name="remind_tomorrow">Tomorrow</string>
+    <string name="remind_saturday">Saturday</string>
+    <string name="remind_other">Pick a date and time</string>
+    <string name="remind_dated">For its date: %1$s</string>
+    <string name="reminder_title">You asked to be reminded of this</string>
+    <string name="reminder_set">Reminder: %1$s</string>
+    <string name="reminder_cancel">Remove reminder</string>
+    <string name="reminder_denied">Shoebox needs permission to send notifications for the reminder to show.</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="channel_reminders_description">Screenshots you asked to be reminded of</string>
+    <string name="style_sets">Ready-made</string>
+    <string name="style_set">Set %1$d</string>
+    <string name="style_mine">Mine</string>
+    <string name="style_save">Save mine</string>
+    <string name="style_box">Box color</string>
+    <string name="style_interior">Interior</string>
+    <string name="style_when_light">When light</string>
+    <string name="style_when_dark">When dark</string>
+    <string name="interior_white">White</string>
+    <string name="interior_gray">Light gray</string>
+    <string name="interior_dark">Dark gray</string>
+    <string name="interior_black">Black</string>
+    <string name="style_apart">Apart</string>
+    <string name="style_joined">Joined</string>
+    <string name="style_roomy">Comfortable</string>
+    <string name="style_compact">Compact</string>
+    <string name="box_mustard">Mustard</string>
+    <string name="box_tomato">Tomato</string>
+    <string name="box_blue">Blue</string>
+    <string name="box_green">Green</string>
+    <string name="box_pink">Pink</string>
+    <string name="box_black">Black</string>
+    <string name="box_system">From your wallpaper</string>
+    <string name="settings_all">All settings</string>
+    <string name="settings_all_summary">Notifications, temporary, Obsidian, backup</string>
+    <string name="backup_auto">Weekly backup</string>
+    <string name="backup_auto_off">In a folder you choose. Keeps the last four.</string>
+    <string name="backup_auto_on">On</string>
+    <string name="backup_auto_last">Last one: %1$s</string>
+    <string name="backup_auto_failed">The last one could not be written. Turn it off and on to pick the folder again.</string>
+    <string name="about_title">About Shoebox</string>
+    <string name="about_project">Project</string>
+    <string name="about_source">Source code</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_licenses">Third-party licenses</string>
+    <string name="licenses_body">Shoebox is built with these projects:</string>
+    <string name="about_updates">Check for updates</string>
+    <string name="about_updates_summary">Opens the releases page in your browser</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="report">Report a problem</string>
+    <string name="report_summary">You see what is sent before sending it</string>
+    <string name="report_body">This is everything the report includes: no screenshots and none of their text. It opens in your browser as a public issue on GitHub, and you decide whether to post it.</string>
+    <string name="report_open">Open on GitHub</string>
+    <string name="support_ask">Is Shoebox useful to you?</string>
+    <string name="support_body">Free, with no ads and no tracking. If it helps you, you can support it.</string>
+    <string name="support_no">No, thanks</string>
+    <plurals name="new_count">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
+    <plurals name="search_in">
+        <item quantity="one">Search %1$s screenshot</item>
+        <item quantity="other">Search %1$s screenshots</item>
+    </plurals>
+    <plurals name="review_trash">
+        <item quantity="one">Move %1$d to the trash</item>
+        <item quantity="other">Move %1$d to the trash</item>
+    </plurals>
+    <plurals name="temporary_list_hint">
+        <item quantity="one">Temporary screenshots go to the trash after %1$d day, unless you keep them.</item>
+        <item quantity="other">Temporary screenshots go to the trash after %1$d days, unless you keep them.</item>
+    </plurals>
+    <string-array name="whats_new">
+        <item>Shoebox has its own look: the box. Pick its color, the interior and how screenshots sit in Style.</item>
+        <item>Review new screenshots ten at a time: right keeps, left goes to the trash, up is temporary.</item>
+        <item>QR and bar codes are read too: connect to a Wi-Fi network, open a link or copy a code.</item>
+        <item>Search by date: \"receipts in december\", \"yesterday\", \"last week\".</item>
+        <item>Expenses adds up your receipts by month. Links keeps the ones you save.</item>
+        <item>Reminders, a vault behind your fingerprint and a weekly backup.</item>
+    </string-array>
+    <string name="privacy_file">PRIVACY.md</string>
 </resources>

@@ -7,7 +7,7 @@
     <style name="Theme.Capturas.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <!-- The icon is drawn in light strokes: the brand circle keeps it visible on the light splash -->
+        <!-- The icon is drawn in ink: the box color behind it works on both splashes -->
         <item name="windowSplashScreenIconBackgroundColor">@color/brand</item>
         <item name="postSplashScreenTheme">@style/Theme.Capturas</item>
     </style>

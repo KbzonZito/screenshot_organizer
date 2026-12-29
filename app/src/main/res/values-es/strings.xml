@@ -3,7 +3,6 @@
     <string name="tab_home">Inicio</string>
     <string name="tab_categories">Categorías</string>
     <string name="tab_temporary">Temporales</string>
-    <string name="tab_settings">Ajustes</string>
 
     <string name="home_title">Capturas</string>
     <string name="home_empty_title">Aquí aparecerán tus capturas</string>
@@ -11,7 +10,6 @@
     <string name="search_hint">Busca el texto de tus capturas</string>
 
     <string name="categories_title">Categorías</string>
-    <string name="categories_body">Las capturas se clasifican solas. Puedes corregir una categoría y convertirla en regla.</string>
     <string name="category_receipt">Recibos</string>
     <string name="category_code">Código</string>
     <string name="category_chat">Chats</string>
@@ -27,14 +25,9 @@
     <string name="temporary_empty_body">Marca una captura como temporal y se irá a la papelera del sistema en unos días, salvo que la mantengas. Durante 30 días puedes recuperarla desde la papelera.</string>
 
     <string name="settings">Ajustes</string>
-    <string name="settings_appearance">Apariencia</string>
-    <string name="settings_theme">Tema</string>
     <string name="theme_system">Sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
-    <string name="settings_dynamic_color">Colores del fondo</string>
-    <string name="settings_dynamic_color_summary">Usa los colores de tu fondo de pantalla</string>
-    <string name="settings_accent">Color de acento</string>
     <string name="settings_language">Idioma</string>
     <string name="language_system">Sistema</string>
     <string name="settings_haptics">Vibración</string>
@@ -96,7 +89,7 @@
     <string name="note">Nota</string>
     <string name="note_hint">Agrega una nota, también se puede buscar</string>
     <string name="open_in_gallery">Abrir en Galería</string>
-    <string name="save_links">Guardar enlaces en Obsidian</string>
+    <string name="save_links">Guardar enlaces</string>
 
     <!-- Obsidian -->
     <string name="obsidian_note">Nota para Obsidian</string>
@@ -118,7 +111,7 @@
     <string name="obsidian_notes_folder">Carpeta de notas</string>
     <string name="obsidian_attachments">Carpeta de adjuntos</string>
     <string name="obsidian_disconnect">Desconectar bóveda</string>
-    <string name="share_label">Enviar a Obsidian</string>
+    <string name="share_label">Guardar con Shoebox</string>
 
     <!-- Búsqueda -->
     <string name="search_start">Escribe palabras que recuerdes o elige un filtro</string>
@@ -147,7 +140,6 @@
     <string name="expired">Vencida</string>
     <string name="expired_body">Van a la papelera del sistema, donde puedes restaurarlas durante 30 días.</string>
     <string name="expires_today">Hoy</string>
-    <string name="temporary_list_hint">Las capturas temporales van a la papelera a los %1$d días, salvo que las mantengas.</string>
     <string name="expired_notification">Toca para moverlas a la papelera</string>
     <string name="expiring_notification">Mantén las que aún necesites</string>
 
@@ -175,7 +167,6 @@
     <string name="welcome_open_settings">Abrir ajustes</string>
 
     <!-- Ajustes -->
-    <string name="settings_layout">Disposición</string>
     <string name="settings_hand">Mano</string>
     <string name="settings_hand_summary">Atrás y los botones principales van a este lado</string>
     <string name="hand_right">Derecha</string>
@@ -293,4 +284,135 @@
         <item quantity="many">%1$d capturas movidas a la papelera</item>
         <item quantity="other">%1$d capturas movidas a la papelera</item>
     </plurals>
+
+    <!-- 0.6 -->
+    <string name="screenshot">Captura</string>
+    <string name="kept">Mantenida</string>
+    <string name="action_select">Seleccionar</string>
+    <string name="copy">Copiar</string>
+    <string name="next">Siguiente</string>
+    <string name="got_it">Entendido</string>
+    <string name="tab_style">Estilo</string>
+    <string name="review_n">Repasar %1$d</string>
+    <string name="filter_dates">Fechas</string>
+    <string name="last_7_days">Últimos 7 días</string>
+    <string name="this_month">Este mes</string>
+    <string name="vault">Cofre</string>
+    <string name="vault_put">Guardar en el cofre</string>
+    <string name="vault_take_out">Sacar del cofre</string>
+    <string name="vault_empty">El cofre está vacío</string>
+    <string name="vault_locked">El cofre está cerrado</string>
+    <string name="vault_body">No se muestran en Inicio, la búsqueda, el widget ni las notificaciones. Los archivos siguen en tu Galería.</string>
+    <string name="vault_explain">Solo se mostrará en el cofre, que se abre con tu huella, tu cara o el bloqueo del teléfono.\n\nEl archivo no se mueve ni se cifra: tu Galería y otras apps con acceso a las fotos todavía pueden verlo.</string>
+    <string name="vault_needs_lock">El cofre necesita un bloqueo de pantalla. Configura uno primero en los ajustes del teléfono.</string>
+    <string name="vault_unlock">Abrir</string>
+    <string name="vault_unlock_title">Abrir el cofre</string>
+    <string name="review_empty">Nada que repasar</string>
+    <string name="review_empty_body">Las capturas nuevas esperan aquí hasta que decidas qué hacer con ellas.</string>
+    <string name="review_done">Listo por ahora</string>
+    <string name="review_summary">Mantenidas: %1$d · Temporales: %2$d · A la papelera: %3$d</string>
+    <string name="review_more">Las siguientes</string>
+    <string name="expenses">Gastos</string>
+    <string name="expenses_none">Aún no hay gastos</string>
+    <string name="expenses_none_body">Los montos se leen de tus capturas de recibos. También puedes agregar uno desde cualquier captura, en Más.</string>
+    <string name="expenses_export">Exportar a CSV</string>
+    <string name="expenses_exported">Gastos exportados</string>
+    <string name="expenses_export_failed">No se pudo escribir el archivo</string>
+    <string name="expense_merchant">Dónde</string>
+    <string name="expense_amount">Monto</string>
+    <string name="expense_not">No es un gasto</string>
+    <string name="expense_open">Ver captura</string>
+    <string name="expense_add">Gasto</string>
+    <string name="links">Enlaces</string>
+    <string name="links_none">No hay enlaces guardados</string>
+    <string name="links_none_body">Guarda los enlaces de una captura desde Más, o comparte uno con Shoebox desde otra app.</string>
+    <string name="save_links_here">Guardar enlaces</string>
+    <string name="share_no_links">No hay enlaces en este texto</string>
+    <string name="remind_me">Recordarme esto</string>
+    <string name="remind_tonight">Esta noche</string>
+    <string name="remind_tomorrow">Mañana</string>
+    <string name="remind_saturday">El sábado</string>
+    <string name="remind_other">Elegir fecha y hora</string>
+    <string name="remind_dated">Por su fecha: %1$s</string>
+    <string name="reminder_title">Pediste que te recordara esto</string>
+    <string name="reminder_set">Recordatorio: %1$s</string>
+    <string name="reminder_cancel">Quitar recordatorio</string>
+    <string name="reminder_denied">Shoebox necesita permiso para enviar notificaciones y así mostrar el recordatorio.</string>
+    <string name="channel_reminders">Recordatorios</string>
+    <string name="channel_reminders_description">Capturas que pediste recordar</string>
+    <string name="style_sets">Conjuntos</string>
+    <string name="style_set">Conjunto %1$d</string>
+    <string name="style_mine">La mía</string>
+    <string name="style_save">Guardar la mía</string>
+    <string name="style_box">Color de la caja</string>
+    <string name="style_interior">Interior</string>
+    <string name="style_when_light">En claro</string>
+    <string name="style_when_dark">En oscuro</string>
+    <string name="interior_white">Blanco</string>
+    <string name="interior_gray">Gris claro</string>
+    <string name="interior_dark">Gris oscuro</string>
+    <string name="interior_black">Negro</string>
+    <string name="style_apart">Separadas</string>
+    <string name="style_joined">Pegadas</string>
+    <string name="style_roomy">Cómoda</string>
+    <string name="style_compact">Compacta</string>
+    <string name="box_mustard">Mostaza</string>
+    <string name="box_tomato">Tomate</string>
+    <string name="box_blue">Azul</string>
+    <string name="box_green">Verde</string>
+    <string name="box_pink">Rosa</string>
+    <string name="box_black">Negra</string>
+    <string name="box_system">Del fondo de pantalla</string>
+    <string name="settings_all">Todos los ajustes</string>
+    <string name="settings_all_summary">Notificaciones, temporales, Obsidian, respaldo</string>
+    <string name="backup_auto">Respaldo semanal</string>
+    <string name="backup_auto_off">En una carpeta que elijas. Conserva los últimos cuatro.</string>
+    <string name="backup_auto_on">Activado</string>
+    <string name="backup_auto_last">El último: %1$s</string>
+    <string name="backup_auto_failed">No se pudo escribir el último. Apágalo y enciéndelo para volver a elegir la carpeta.</string>
+    <string name="about_title">Acerca de Shoebox</string>
+    <string name="about_project">Proyecto</string>
+    <string name="about_source">Código fuente</string>
+    <string name="about_privacy">Política de privacidad</string>
+    <string name="about_licenses">Licencias de terceros</string>
+    <string name="licenses_body">Shoebox está hecha con estos proyectos:</string>
+    <string name="about_updates">Buscar actualizaciones</string>
+    <string name="about_updates_summary">Abre la página de versiones en tu navegador</string>
+    <string name="whats_new">Novedades</string>
+    <string name="report">Informar un problema</string>
+    <string name="report_summary">Ves lo que se envía antes de enviarlo</string>
+    <string name="report_body">Esto es todo lo que incluye el informe: ninguna captura ni su texto. Se abre en tu navegador como un informe público en GitHub, y tú decides si lo publicas.</string>
+    <string name="report_open">Abrir en GitHub</string>
+    <string name="support_ask">¿Te sirve Shoebox?</string>
+    <string name="support_body">Gratis, sin anuncios y sin rastreo. Si te sirve, puedes apoyarla.</string>
+    <string name="support_no">No, gracias</string>
+    <plurals name="new_count">
+        <item quantity="one">%1$d nueva</item>
+        <item quantity="many">%1$d nuevas</item>
+        <item quantity="other">%1$d nuevas</item>
+    </plurals>
+    <plurals name="search_in">
+        <item quantity="one">Buscar en %1$s captura</item>
+        <item quantity="many">Buscar en %1$s capturas</item>
+        <item quantity="other">Buscar en %1$s capturas</item>
+    </plurals>
+    <plurals name="review_trash">
+        <item quantity="one">Mover %1$d a la papelera</item>
+        <item quantity="many">Mover %1$d a la papelera</item>
+        <item quantity="other">Mover %1$d a la papelera</item>
+    </plurals>
+    <plurals name="temporary_list_hint">
+        <item quantity="one">Las capturas temporales van a la papelera después de %1$d día, salvo que las mantengas.</item>
+        <item quantity="many">Las capturas temporales van a la papelera después de %1$d días, salvo que las mantengas.</item>
+        <item quantity="other">Las capturas temporales van a la papelera después de %1$d días, salvo que las mantengas.</item>
+    </plurals>
+    <string-array name="whats_new">
+        <item>Shoebox tiene su propio estilo: la caja. Elige su color, el interior y cómo se ven las capturas en Estilo.</item>
+        <item>Repasa las capturas nuevas de a diez: derecha mantener, izquierda papelera, arriba temporal.</item>
+        <item>También se leen los códigos QR y de barras: conéctate a una red Wi-Fi, abre un enlace o copia un código.</item>
+        <item>Busca por fecha: «recibos de diciembre», «ayer», «la semana pasada».</item>
+        <item>Gastos suma tus recibos por mes. Enlaces guarda los que elijas.</item>
+        <item>Recordatorios, un cofre que se abre con tu huella y un respaldo semanal.</item>
+    </string-array>
+    <string name="privacy_file">PRIVACY.es.md</string>
 </resources>

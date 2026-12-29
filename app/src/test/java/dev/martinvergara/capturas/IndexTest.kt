@@ -3,6 +3,9 @@ package dev.martinvergara.capturas
 import androidx.paging.PagingSource
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import dev.martinvergara.capturas.actions.Backup
+import dev.martinvergara.capturas.index.Expense
+import dev.martinvergara.capturas.index.SavedLink
 import dev.martinvergara.capturas.analysis.DuplicateIndex
 import dev.martinvergara.capturas.analysis.Duplicates
 import dev.martinvergara.capturas.index.Analysis
@@ -130,5 +133,51 @@ class IndexTest {
         assertEquals(0L, best.first())
         // "or" typed as a word, not as an operator
         assertEquals(listOf(0L), dao.ids(SearchQuery.build(SearchFilter(text = "cafe OR te", bestFirst = true)).ids()))
+    }
+
+    @Test
+    fun theVaultHidesEverywhereButInTheVault() = runBlocking {
+        dao.insertAll(listOf(shot(1, text = "secreto", category = "receipts"), shot(2, category = "receipts")))
+        dao.putInVault(listOf(1))
+        suspend fun ids(q: ThumbQuery) = dao.pagedThumbs(q.thumbs()).load(PagingSource.LoadParams.Refresh(null, 50, false)).let { (it as PagingSource.LoadResult.Page<Int, Thumb>).data }.map { it.id }
+        assertEquals(listOf(1L), ids(ThumbQuery.VAULT))
+        assertEquals(emptyList<Long>(), ids(SearchQuery.build(SearchFilter("secreto"))))
+        assertEquals(listOf(2L), dao.latestOf("receipts", 3).first().map { it.id })
+        assertEquals(listOf(2L), dao.toReview(10).map { it.id })
+        dao.takeOutOfVault(listOf(1))
+        assertEquals(listOf(1L), ids(SearchQuery.build(SearchFilter("secreto"))))
+    }
+
+    @Test
+    fun correctedExpensesSurviveReadingAgain() = runBlocking {
+        dao.insertAll(listOf(shot(1), shot(2)))
+        val expenses = db.expenses()
+        expenses.saveRead(1, Expense(1, "Kiosko", 100, "$", 1))
+        expenses.save(Expense(1, "Kiosko Sur", 250, "$", 1, manual = true))
+        expenses.saveRead(1, Expense(1, "Kiosko", 100, "$", 1))
+        assertEquals(250L, expenses.of(listOf(1)).single().cents)
+        expenses.save(Expense(2, "", 5, "$", 1, manual = true, excluded = true))
+        assertEquals(listOf(1L), expenses.all().first().map { it.expense.screenshotId })
+    }
+
+    @Test
+    fun backupRoundTrip() = runBlocking {
+        dao.insertAll(listOf(shot(1), shot(2)))
+        dao.putInVault(listOf(1))
+        dao.setReminder(2, 9_999_999_999_999)
+        db.expenses().save(Expense(2, "Bar", 700, "USD", 5, manual = true))
+        db.links().insert(listOf(SavedLink("https://a.cl", "a.cl", null, 1)))
+        val text = Backup.encode(Backup.collect(db))
+        assertTrue("\"version\": 2" in text)
+        val copy = Backup.decode(text)
+        assertEquals(1, Backup.decode("{}").version)
+        val other = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java).allowMainThreadQueries().build()
+        other.screenshots().insertAll(listOf(shot(1), shot(2)))
+        Backup.restore(copy, other)
+        assertTrue(other.screenshots().get(1)!!.vaulted)
+        assertEquals(9_999_999_999_999, other.screenshots().get(2)!!.remindAt)
+        assertEquals(700L, other.expenses().of(listOf(2)).single().cents)
+        assertEquals("https://a.cl", other.links().all().first().single().url)
+        other.close()
     }
 }

@@ -6,13 +6,15 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [Screenshot::class, ScreenshotFts::class, Found::class, CustomCategory::class, CategoryPrefs::class, Rule::class],
-    version = 2,
+    entities = [Screenshot::class, ScreenshotFts::class, Found::class, CustomCategory::class, CategoryPrefs::class, Rule::class, Expense::class, SavedLink::class],
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun screenshots(): ScreenshotDao
     abstract fun categories(): CategoryDao
+    abstract fun expenses(): ExpenseDao
+    abstract fun links(): LinkDao
 
     companion object {
         fun create(context: Context): AppDatabase =

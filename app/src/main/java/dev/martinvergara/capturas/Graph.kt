@@ -35,6 +35,7 @@ class CapturasApplication : Application(), SingletonImageLoader.Factory {
         Graph.init(this)
         Notifications.createChannels(this)
         Jobs.schedule(this)
+        CrashLog.install(this)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

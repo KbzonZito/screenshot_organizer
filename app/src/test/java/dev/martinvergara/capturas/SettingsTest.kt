@@ -1,6 +1,6 @@
 package dev.martinvergara.capturas
 
-import dev.martinvergara.capturas.settings.Accent
+import dev.martinvergara.capturas.settings.Hand
 import dev.martinvergara.capturas.settings.ThemeMode
 import dev.martinvergara.capturas.settings.toEnum
 import dev.martinvergara.capturas.ui.Tab
@@ -11,12 +11,12 @@ class SettingsTest {
     @Test
     fun storedNamesRoundTrip() {
         ThemeMode.entries.forEach { assertEquals(it, it.name.toEnum(ThemeMode.System)) }
-        Accent.entries.forEach { assertEquals(it, it.name.toEnum(Accent.Lagoon)) }
+        Hand.entries.forEach { assertEquals(it, it.name.toEnum(Hand.Right)) }
     }
 
     @Test
     fun unknownOrMissingNamesFallBack() {
-        assertEquals(Accent.Lagoon, "Ink".toEnum(Accent.Lagoon))
+        assertEquals(Hand.Right, "Both".toEnum(Hand.Right))
         assertEquals(ThemeMode.Dark, null.toEnum(ThemeMode.Dark))
     }
 

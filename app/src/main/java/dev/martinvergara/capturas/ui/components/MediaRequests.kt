@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
+import dev.martinvergara.capturas.index.Expense
 import dev.martinvergara.capturas.index.Found
 import dev.martinvergara.capturas.index.Keep
 import dev.martinvergara.capturas.index.Screenshot
@@ -40,7 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** What the index knew about screenshots sent to the trash, to put back on "Undo". */
-class TrashedRows(val shots: List<Screenshot>, val found: List<Found>)
+class TrashedRows(val shots: List<Screenshot>, val found: List<Found>, val expenses: List<Expense>)
 
 /** Offers "Undo" after screenshots go to the trash. Lives above navigation, so it outlasts the screen that trashed them. */
 fun interface TrashUndo {
@@ -71,7 +72,9 @@ fun TrashUndoHost(content: @Composable () -> Unit) {
             // Groups may have changed since: place() below works them out again
             dao.insertAll(rows.shots.map { it.copy(dupGroup = null) }.map { if (it.keepState == Keep.TEMPORARY && (it.expiresAt ?: Long.MAX_VALUE) <= now) it.copy(keepState = Keep.KEPT, expiresAt = null) else it })
             dao.insertFound(rows.found)
+            rows.expenses.forEach { Graph.db.expenses().save(it) }
             rows.shots.forEach { Graph.duplicates.place(it.id) }
+            rows.shots.firstOrNull()?.let { BoxMotion.fallIn(it.id) }
             Jobs.syncAndQueue(context)
         }
     }
@@ -97,7 +100,7 @@ fun TrashUndoHost(content: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize()) {
             content()
             // Above the bottom bars, still within thumb reach
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 96.dp))
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 152.dp))
         }
     }
 }
@@ -116,7 +119,7 @@ fun rememberTrash(onDone: (Boolean) -> Unit = {}): (Collection<Long>) -> Unit {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val ok = result.resultCode == Activity.RESULT_OK
         if (ok) {
-            saved?.let { undo?.offer(it) }
+            saved?.let { undo?.offer(it); it.shots.firstOrNull()?.let { s -> BoxMotion.takeOut(s.id) } }
             Graph.app.let { app -> CoroutineScope(Dispatchers.IO).launch { Jobs.syncAndQueue(app) } }
         }
         saved = null
@@ -128,7 +131,7 @@ fun rememberTrash(onDone: (Boolean) -> Unit = {}): (Collection<Long>) -> Unit {
                 // Remember the index rows before the files go: the sync after trashing removes them
                 val dao = Graph.db.screenshots()
                 val shots = dao.getAll(ids.toList())
-                saved = TrashedRows(shots, shots.flatMap { dao.foundNow(it.id) })
+                saved = TrashedRows(shots, shots.flatMap { dao.foundNow(it.id) }, ids.chunked(500).flatMap { Graph.db.expenses().of(it) })
                 val request = MediaStore.createTrashRequest(context.contentResolver, ids.map(::screenshotUri), true)
                 launcher.launch(IntentSenderRequest.Builder(request.intentSender).build())
             }

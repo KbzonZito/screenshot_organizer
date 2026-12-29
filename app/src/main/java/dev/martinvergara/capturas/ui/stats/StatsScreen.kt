@@ -14,18 +14,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,10 +39,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.model.categoryInfo
-import dev.martinvergara.capturas.ui.components.HandRow
 import dev.martinvergara.capturas.ui.Navigator
 import dev.martinvergara.capturas.ui.SearchRoute
 import dev.martinvergara.capturas.ui.components.AppIcon
+import dev.martinvergara.capturas.ui.components.BackBox
 
 /** How many screenshots, how much space, from which apps and of which kinds. */
 @Composable
@@ -61,7 +55,7 @@ fun StatsScreen(navigator: Navigator) {
 
     Column(Modifier.fillMaxSize()) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).statusBarsPadding().padding(16.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).statusBarsPadding().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.headlineMedium)
@@ -93,17 +87,13 @@ fun StatsScreen(navigator: Navigator) {
                 }
             }
         }
-        HandRow(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
-            FilledTonalIconButton(onClick = navigator::back, modifier = Modifier.size(56.dp)) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
-            }
-        }
+        BackBox(navigator::back)
     }
 }
 
 @Composable
 private fun Big(text: String, modifier: Modifier) {
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = modifier) {
+    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer, modifier = modifier) {
         Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(20.dp))
     }
 }
@@ -114,7 +104,7 @@ private fun Bar(label: String, count: Int, fraction: Float, index: Int, icon: St
     val grow = remember { Animatable(0f) }
     LaunchedEffect(fraction) { grow.animateTo(fraction, tween(500, delayMillis = index * 40, easing = FastOutSlowInEasing)) }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -125,7 +115,7 @@ private fun Bar(label: String, count: Int, fraction: Float, index: Int, icon: St
                 Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(grow.value.coerceIn(0.02f, 1f))
-                    .clip(RoundedCornerShape(7.dp))
+                    .clip(MaterialTheme.shapes.extraSmall)
                     .background(MaterialTheme.colorScheme.primary),
             )
         }

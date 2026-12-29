@@ -16,6 +16,7 @@ import dev.martinvergara.capturas.MainActivity
 import dev.martinvergara.capturas.Notifications
 import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.actions.KeepActions
+import dev.martinvergara.capturas.actions.Links
 import dev.martinvergara.capturas.actions.Obsidian
 import dev.martinvergara.capturas.actions.QuickActions
 import dev.martinvergara.capturas.analysis.FoundType
@@ -79,7 +80,7 @@ object NewScreenshotNotification {
         val actions = ArrayList<NotificationCompat.Action>()
         val links = found.filter { it.type == FoundType.Link.name }
         val date = found.firstOrNull { it.type == FoundType.Date.name }
-        if (links.isNotEmpty() && vault) actions += action(context, shot.id, ACTION_SAVE_LINK, R.string.notification_save_link)
+        if (links.isNotEmpty()) actions += action(context, shot.id, ACTION_SAVE_LINK, R.string.notification_save_link)
         if (date != null) {
             val calendar = PendingIntent.getActivity(
                 context, id + 1, QuickActions.calendarIntent(date, null),
@@ -148,7 +149,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     NewScreenshotNotification.ACTION_TEMPORARY -> KeepActions.makeTemporary(listOf(id))
                     NewScreenshotNotification.ACTION_KEEP -> KeepActions.keep(listOf(id))
                     NewScreenshotNotification.ACTION_SAVE_LINK -> dao.get(id)?.let { shot ->
-                        Obsidian.saveLinks(context, shot, dao.foundNow(id).filter { it.type == FoundType.Link.name })
+                        Links.save(context, shot, dao.foundNow(id))
                     }
                     NewScreenshotNotification.ACTION_OBSIDIAN -> dao.get(id)?.let { shot ->
                         val note = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(NewScreenshotNotification.KEY_NOTE)?.toString() ?: ""

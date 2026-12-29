@@ -12,6 +12,8 @@ data class ThumbQuery(
     /** Always ends in id, so pages neither repeat nor skip rows taken at the same moment. */
     private val order: String = BY_DATE,
     private val orderArgs: List<Any> = emptyList(),
+    /** What is in the vault is only listed by [VAULT]; every other list leaves it out. */
+    private val vaulted: Boolean = false,
 ) {
     val byDate get() = order == BY_DATE
 
@@ -20,7 +22,7 @@ data class ThumbQuery(
     fun count() = select("COUNT(*)", sorted = false)
 
     private fun select(columns: String, sorted: Boolean) = SimpleSQLiteQuery(
-        "SELECT $columns FROM screenshots" + (where?.let { " WHERE $it" } ?: "") + (if (sorted) " ORDER BY $order" else ""),
+        "SELECT $columns FROM screenshots" + " WHERE vaulted = ${if (vaulted) 1 else 0}" + (where?.let { " AND ($it)" } ?: "") + (if (sorted) " ORDER BY $order" else ""),
         (if (sorted) args + orderArgs else args).toTypedArray(),
     )
 
@@ -28,6 +30,7 @@ data class ThumbQuery(
         const val BY_DATE = "dateTaken DESC, id DESC"
         val ALL = ThumbQuery()
         val TEMPORARY = ThumbQuery("keepState = ${Keep.TEMPORARY}", order = "expiresAt ASC, id ASC")
+        val VAULT = ThumbQuery(vaulted = true)
         fun category(key: String) = ThumbQuery("category = ?", listOf(key))
     }
 }

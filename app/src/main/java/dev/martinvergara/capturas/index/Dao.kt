@@ -35,6 +35,9 @@ data class Thumb(
 
 data class IdGeneration(val id: Long, val generation: Long)
 
+/** A screenshot and a moment: when it was taken, or when to remind of it. */
+data class IdTime(val id: Long, val at: Long)
+
 data class NameId(val displayName: String, val id: Long)
 
 data class AppCount(val sourceApp: String, val sourcePackage: String?, val count: Int)
@@ -44,6 +47,8 @@ data class CategoryCount(val category: String, val count: Int)
 data class HashRow(val id: Long, val dHash: Long, val dateTaken: Long, val width: Int, val height: Int, val size: Long, val sourceApp: String?)
 
 data class GroupedHash(@Embedded val row: HashRow, val dupGroup: Long)
+
+data class ExpenseRow(@Embedded val expense: Expense, val sourceApp: String?, val sourcePackage: String?)
 
 data class Totals(val count: Int, val bytes: Long?, val pending: Int)
 
@@ -90,25 +95,31 @@ interface ScreenshotDao {
     @RawQuery(observedEntities = [Screenshot::class])
     fun countOf(query: SupportSQLiteQuery): Flow<Int>
 
-    @Query("SELECT $THUMB FROM screenshots ORDER BY dateTaken DESC, id DESC LIMIT :limit")
+    @Query("SELECT $THUMB FROM screenshots WHERE vaulted = 0 ORDER BY dateTaken DESC, id DESC LIMIT :limit")
     suspend fun latest(limit: Int): List<Thumb>
 
     @Query(
-        "SELECT $THUMB FROM screenshots WHERE reviewed = 0 AND analysisState = ${Analysis.DONE} " +
-            "AND dateTaken > :since ORDER BY dateTaken DESC LIMIT 30",
+        "SELECT * FROM screenshots WHERE reviewed = 0 AND analysisState = ${Analysis.DONE} AND keepState = ${Keep.NONE} " +
+            "AND vaulted = 0 ORDER BY dateTaken DESC, id DESC LIMIT :limit",
     )
-    fun justIn(since: Long): Flow<List<Thumb>>
+    suspend fun toReview(limit: Int): List<Screenshot>
+
+    @Query(
+        "SELECT COUNT(*) FROM screenshots WHERE reviewed = 0 AND analysisState = ${Analysis.DONE} AND keepState = ${Keep.NONE} " +
+            "AND vaulted = 0 AND dateTaken > :since",
+    )
+    fun toReviewCount(since: Long): Flow<Int>
 
     @Query(
         "SELECT sourceApp, MAX(sourcePackage) AS sourcePackage, COUNT(*) AS count FROM screenshots " +
-            "WHERE sourceApp IS NOT NULL GROUP BY sourceApp ORDER BY count DESC",
+            "WHERE sourceApp IS NOT NULL AND vaulted = 0 GROUP BY sourceApp ORDER BY count DESC",
     )
     fun apps(): Flow<List<AppCount>>
 
-    @Query("SELECT category, COUNT(*) AS count FROM screenshots WHERE category IS NOT NULL GROUP BY category")
+    @Query("SELECT category, COUNT(*) AS count FROM screenshots WHERE category IS NOT NULL AND vaulted = 0 GROUP BY category")
     fun categoryCounts(): Flow<List<CategoryCount>>
 
-    @Query("SELECT COUNT(*) AS count, SUM(size) AS bytes, SUM(analysisState = ${Analysis.PENDING}) AS pending FROM screenshots")
+    @Query("SELECT COUNT(*) AS count, SUM(size) AS bytes, SUM(analysisState = ${Analysis.PENDING}) AS pending FROM screenshots WHERE vaulted = 0")
     fun totals(): Flow<Totals>
 
     @Query("SELECT COUNT(*) FROM screenshots")
@@ -169,6 +180,9 @@ interface ScreenshotDao {
     )
     suspend fun autoClassified(after: Long, limit: Int): List<Screenshot>
 
+    @Query("SELECT id FROM screenshots WHERE analysisState = ${Analysis.DONE} AND categoryManual = 1")
+    suspend fun sortedByHand(): List<Long>
+
     // --- User decisions
 
     @Query("UPDATE screenshots SET category = :category, categoryManual = 1, categoryConfidence = 1, reviewed = 1 WHERE id IN (:ids)")
@@ -186,6 +200,36 @@ interface ScreenshotDao {
     @Query("UPDATE screenshots SET note = :note WHERE id = :id")
     suspend fun setNote(id: Long, note: String)
 
+    /** Into the vault. A temporary one stops being temporary: nothing in there should leave on its own. */
+    @Query(
+        "UPDATE screenshots SET vaulted = 1, reviewed = 1, expiresAt = NULL, " +
+            "keepState = CASE keepState WHEN ${Keep.TEMPORARY} THEN ${Keep.NONE} ELSE keepState END WHERE id IN (:ids)",
+    )
+    suspend fun putInVault(ids: List<Long>)
+
+    @Query("UPDATE screenshots SET vaulted = 0 WHERE id IN (:ids)")
+    suspend fun takeOutOfVault(ids: List<Long>)
+
+    /** Back to the review deck, after "Undo". */
+    @Query("UPDATE screenshots SET reviewed = 0, keepState = ${Keep.NONE}, expiresAt = NULL WHERE id = :id")
+    suspend fun unreview(id: Long)
+
+    @Query("SELECT $THUMB FROM screenshots WHERE category = :category AND vaulted = 0 ORDER BY dateTaken DESC, id DESC LIMIT :limit")
+    fun latestOf(category: String, limit: Int): Flow<List<Thumb>>
+
+    @Query("SELECT id, dateTaken AS at FROM screenshots WHERE vaulted = 0 ORDER BY dateTaken DESC, id DESC LIMIT 1")
+    fun newest(): Flow<IdTime?>
+
+    @Query("UPDATE screenshots SET remindAt = :at WHERE id = :id")
+    suspend fun setReminder(id: Long, at: Long?)
+
+    @Query("SELECT id, remindAt AS at FROM screenshots WHERE remindAt IS NOT NULL")
+    suspend fun reminders(): List<IdTime>
+
+    /** Reads every screenshot again, for what older versions didn't look for (codes). */
+    @Query("UPDATE screenshots SET analysisState = ${Analysis.PENDING}")
+    suspend fun readAllAgain()
+
     @Query("SELECT id FROM screenshots WHERE keepState = ${Keep.TEMPORARY} AND expiresAt <= :now")
     suspend fun expired(now: Long): List<Long>
 
@@ -197,7 +241,7 @@ interface ScreenshotDao {
 
     // --- Backup
 
-    @Query("SELECT * FROM screenshots WHERE categoryManual = 1 OR keepState != ${Keep.NONE} OR note != ''")
+    @Query("SELECT * FROM screenshots WHERE categoryManual = 1 OR keepState != ${Keep.NONE} OR note != '' OR vaulted = 1 OR remindAt IS NOT NULL OR id IN (SELECT screenshotId FROM expenses WHERE manual = 1 OR excluded = 1)")
     suspend fun getAllWithUserData(): List<Screenshot>
 
     @Query("SELECT displayName, id FROM screenshots")
@@ -237,8 +281,52 @@ interface ScreenshotDao {
     @Query("UPDATE screenshots SET dupGroup = :group WHERE id IN (:ids)")
     suspend fun setGroup(ids: List<Long>, group: Long)
 
-    @Query("SELECT $HASH, dupGroup FROM screenshots WHERE dupGroup IS NOT NULL AND dHash IS NOT NULL")
+    @Query("SELECT $HASH, dupGroup FROM screenshots WHERE dupGroup IS NOT NULL AND dHash IS NOT NULL AND vaulted = 0")
     fun grouped(): Flow<List<GroupedHash>>
+}
+
+@Dao
+interface ExpenseDao {
+    @Query(
+        "SELECT e.*, s.sourceApp, s.sourcePackage FROM expenses e JOIN screenshots s ON s.id = e.screenshotId " +
+            "WHERE e.excluded = 0 AND s.vaulted = 0 AND (s.category = 'Receipt' OR e.manual = 1) ORDER BY e.at DESC, e.screenshotId DESC",
+    )
+    fun all(): Flow<List<ExpenseRow>>
+
+    @Query("SELECT * FROM expenses WHERE screenshotId IN (:ids)")
+    suspend fun of(ids: List<Long>): List<Expense>
+
+    @Upsert
+    suspend fun save(expense: Expense)
+
+    /** Read from the text: never replaces what the user corrected. */
+    @Transaction
+    suspend fun saveRead(screenshotId: Long, read: Expense?) {
+        val known = of(listOf(screenshotId)).firstOrNull()
+        if (known?.manual == true || known?.excluded == true) return
+        if (read != null) save(read) else if (known != null) delete(screenshotId)
+    }
+
+    @Query("DELETE FROM expenses WHERE screenshotId = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface LinkDao {
+    @Query("SELECT * FROM links ORDER BY savedAt DESC, url")
+    fun all(): Flow<List<SavedLink>>
+
+    @Query("SELECT * FROM links WHERE sentAt IS NULL ORDER BY savedAt")
+    suspend fun unsent(): List<SavedLink>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(links: List<SavedLink>): List<Long>
+
+    @Query("UPDATE links SET sentAt = :at WHERE url IN (:urls)")
+    suspend fun markSent(urls: List<String>, at: Long)
+
+    @Delete
+    suspend fun delete(link: SavedLink)
 }
 
 /** Expired temporary screenshots, looked at again every minute while someone is watching. */

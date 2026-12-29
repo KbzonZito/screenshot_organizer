@@ -3,15 +3,23 @@ package dev.martinvergara.capturas.ui.theme
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import com.materialkolor.PaletteStyle
-import com.materialkolor.rememberDynamicColorScheme
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.settings.AppSettings
 import dev.martinvergara.capturas.settings.ThemeMode
 
@@ -25,20 +33,36 @@ fun AppSettings.isDark(): Boolean = when (themeMode) {
 @Composable
 fun CapturasTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val dark = settings.isDark()
-    val target = if (settings.dynamicColor) {
-        val context = LocalContext.current
-        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        rememberDynamicColorScheme(
-            seedColor = settings.accent.seed,
-            isDark = dark,
-            style = PaletteStyle.TonalSpot,
-        )
-    }
-    MaterialTheme(colorScheme = animateColorScheme(target), content = content)
+    val wallpaper = Color(LocalResources.current.getColor(android.R.color.system_accent1_200, null))
+    val target = remember(settings.style, dark, wallpaper) { boxScheme(settings.style, dark, wallpaper) }
+    MaterialTheme(colorScheme = animateColorScheme(target), typography = BoxTypography, shapes = BoxShapes, content = content)
 }
 
-/** Fades between color schemes when the theme or accent changes instead of snapping. */
+private val Familjen = FontFamily(listOf(400, 500, 600, 700).map { weight ->
+    Font(R.font.familjen_grotesk, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+})
+
+private val BoxTypography = Typography().run {
+    fun TextStyle.own(weight: Int? = null) = copy(fontFamily = Familjen, letterSpacing = 0.sp, fontWeight = weight?.let(::FontWeight) ?: fontWeight)
+    Typography(
+        displayLarge = displayLarge.own(600), displayMedium = displayMedium.own(600), displaySmall = displaySmall.own(600),
+        headlineLarge = headlineLarge.own(600),
+        // Title of every screen
+        headlineMedium = headlineMedium.own(600).copy(fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp),
+        headlineSmall = headlineSmall.own(600),
+        titleLarge = titleLarge.own(600), titleMedium = titleMedium.own(600).copy(fontSize = 18.sp), titleSmall = titleSmall.own(600).copy(fontSize = 16.sp),
+        bodyLarge = bodyLarge.own(), bodyMedium = bodyMedium.own(), bodySmall = bodySmall.own(),
+        labelLarge = labelLarge.own(600), labelMedium = labelMedium.own(500), labelSmall = labelSmall.own(500),
+    )
+}
+
+/** Nearly straight corners, like the paper that goes in the box. */
+private val BoxShapes = Shapes(
+    extraSmall = RoundedCornerShape(3.dp), small = RoundedCornerShape(4.dp), medium = RoundedCornerShape(4.dp),
+    large = RoundedCornerShape(6.dp), extraLarge = RoundedCornerShape(8.dp),
+)
+
+/** Fades between color schemes when the theme or the box changes instead of snapping. */
 @Composable
 private fun animateColorScheme(target: ColorScheme): ColorScheme {
     @Composable

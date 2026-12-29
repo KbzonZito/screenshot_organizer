@@ -9,6 +9,7 @@ import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.analysis.FoundType
 import dev.martinvergara.capturas.analysis.OcrLines
 import dev.martinvergara.capturas.index.Found
+import dev.martinvergara.capturas.index.SavedLink
 import dev.martinvergara.capturas.index.Screenshot
 import dev.martinvergara.capturas.media.screenshotUri
 import dev.martinvergara.capturas.model.CategoryKey
@@ -39,19 +40,18 @@ object Obsidian {
     )
 
     /** Appends the links that are not in the note yet. Returns how many were added, or -1 if the vault can't be written. */
-    suspend fun saveLinks(context: Context, shot: Screenshot, links: List<Found>): Int = withContext(Dispatchers.IO) {
+    suspend fun appendLinks(context: Context, links: List<SavedLink>): Int = withContext(Dispatchers.IO) {
         runCatching {
             val settings = Graph.settings.settings.first()
             val root = vault(context, settings) ?: return@runCatching -1
             val path = paths(context, settings).linksNote.let { if (it.endsWith(".md")) it else "$it.md" }
             val file = fileAt(root, path, "text/markdown") ?: return@runCatching -1
             val existing = read(context, file.uri)
-            val date = Instant.ofEpochMilli(shot.dateTaken).atZone(ZoneId.systemDefault()).format(day)
-            val fresh = links.filter { it.type == FoundType.Link.name && !existing.contains(it.value) }.distinctBy { it.value }
+            val fresh = links.filter { !existing.contains("(${it.url})") }.distinctBy { it.url }
             if (fresh.isEmpty()) return@runCatching 0
             val lines = fresh.joinToString("\n") { l ->
-                val source = listOfNotNull(shot.sourceApp, date).joinToString(" · ")
-                "- [${l.display.escapeBrackets()}](${l.value}) — $source"
+                val date = Instant.ofEpochMilli(l.takenAt).atZone(ZoneId.systemDefault()).format(day)
+                "- [${l.display.escapeBrackets()}](${l.url}) — ${listOfNotNull(l.sourceApp, date).joinToString(" · ")}"
             }
             val separator = if (existing.isEmpty() || existing.endsWith("\n")) "" else "\n"
             write(context, file.uri, existing + separator + lines + "\n")
@@ -114,7 +114,7 @@ object Obsidian {
                     appendLine(note.trim())
                 }
             }
-            val file = notes.findFile("$title.md") ?: notes.createFile("text/markdown", title) ?: return@runCatching false
+            val file = notes.createFile("text/markdown", title) ?: return@runCatching false
             write(context, file.uri, markdown)
             true
         }.getOrDefault(false)

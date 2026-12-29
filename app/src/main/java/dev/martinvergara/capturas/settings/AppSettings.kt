@@ -2,13 +2,13 @@ package dev.martinvergara.capturas.settings
 
 import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -16,27 +16,16 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { System, Light, Dark }
 
-/** Accent colors offered when wallpaper colors are off. */
-enum class Accent(val seed: Color) {
-    Lagoon(Color(0xFF00696D)),
-    Indigo(Color(0xFF3F51B5)),
-    Crimson(Color(0xFFC62828)),
-    Amber(Color(0xFFF9A825)),
-    Violet(Color(0xFF7E57C2)),
-    Graphite(Color(0xFF546E7A)),
-}
-
 /** Hand that holds the phone: main buttons go on its side. */
 enum class Hand { Right, Left }
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.System,
-    val dynamicColor: Boolean = true,
-    val accent: Accent = Accent.Lagoon,
+    val style: BoxStyle = BoxStyle(),
+    /** The combination saved with "Save mine". */
+    val myStyle: BoxStyle? = null,
     val haptics: Boolean = true,
     val hand: Hand = Hand.Right,
-    /** Thumbnails per row on a phone in portrait (pinch to change). */
-    val gridColumns: Int = 3,
     val onboarded: Boolean = false,
     /** Folders indexed besides the screenshot ones, as MediaStore relative paths ("Pictures/Recortes/"). */
     val extraFolders: List<String> = emptyList(),
@@ -60,6 +49,16 @@ data class AppSettings(
     val linksNote: String = "",
     val notesFolder: String = "",
     val attachmentsFolder: String = "",
+    /** Folder for the weekly backup (SAF tree URI); null = off. */
+    val backupUri: String? = null,
+    val lastBackupAt: Long = 0,
+    /** Whether the last weekly backup could not be written. */
+    val backupFailed: Boolean = false,
+    /** Version whose news were last seen; blank before 0.6. */
+    val seenVersion: String = "",
+    val firstUsedAt: Long = 0,
+    /** The one-time "Is Shoebox useful?" card was answered. */
+    val supportAsked: Boolean = false,
 )
 
 val LocalAppSettings = staticCompositionLocalOf { AppSettings() }
@@ -69,6 +68,9 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class SettingsRepository(private val context: Context) {
     private object Keys {
         val theme = stringPreferencesKey("theme")
+        val style = stringPreferencesKey("style")
+        val myStyle = stringPreferencesKey("my_style")
+        // Before 0.6: only read, to carry the old look over
         val dynamicColor = booleanPreferencesKey("dynamic_color")
         val accent = stringPreferencesKey("accent")
         val haptics = booleanPreferencesKey("haptics")
@@ -87,6 +89,12 @@ class SettingsRepository(private val context: Context) {
         val linksNote = stringPreferencesKey("links_note")
         val notesFolder = stringPreferencesKey("notes_folder")
         val attachmentsFolder = stringPreferencesKey("attachments_folder")
+        val backupUri = stringPreferencesKey("backup_uri")
+        val lastBackupAt = longPreferencesKey("last_backup_at")
+        val backupFailed = booleanPreferencesKey("backup_failed")
+        val seenVersion = stringPreferencesKey("seen_version")
+        val firstUsedAt = longPreferencesKey("first_used_at")
+        val supportAsked = booleanPreferencesKey("support_asked")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.read() }
@@ -99,11 +107,11 @@ class SettingsRepository(private val context: Context) {
         val defaults = AppSettings()
         return AppSettings(
             themeMode = this[Keys.theme].toEnum(defaults.themeMode),
-            dynamicColor = this[Keys.dynamicColor] ?: defaults.dynamicColor,
-            accent = this[Keys.accent].toEnum(defaults.accent),
+            style = BoxStyle.decode(this[Keys.style])
+                ?: BoxStyle.from(this[Keys.accent].takeIf { this[Keys.dynamicColor] == false }, this[Keys.gridColumns]),
+            myStyle = BoxStyle.decode(this[Keys.myStyle]),
             haptics = this[Keys.haptics] ?: defaults.haptics,
             hand = this[Keys.hand].toEnum(defaults.hand),
-            gridColumns = this[Keys.gridColumns] ?: defaults.gridColumns,
             onboarded = this[Keys.onboarded] ?: defaults.onboarded,
             extraFolders = this[Keys.extraFolders]?.split('\n')?.filter { it.isNotBlank() } ?: defaults.extraFolders,
             backlogOnlyCharging = this[Keys.backlogOnlyCharging] ?: defaults.backlogOnlyCharging,
@@ -117,16 +125,21 @@ class SettingsRepository(private val context: Context) {
             linksNote = this[Keys.linksNote] ?: defaults.linksNote,
             notesFolder = this[Keys.notesFolder] ?: defaults.notesFolder,
             attachmentsFolder = this[Keys.attachmentsFolder] ?: defaults.attachmentsFolder,
+            backupUri = this[Keys.backupUri],
+            lastBackupAt = this[Keys.lastBackupAt] ?: defaults.lastBackupAt,
+            backupFailed = this[Keys.backupFailed] ?: defaults.backupFailed,
+            seenVersion = this[Keys.seenVersion] ?: defaults.seenVersion,
+            firstUsedAt = this[Keys.firstUsedAt] ?: defaults.firstUsedAt,
+            supportAsked = this[Keys.supportAsked] ?: defaults.supportAsked,
         )
     }
 
     private fun MutablePreferences.write(s: AppSettings) {
         this[Keys.theme] = s.themeMode.name
-        this[Keys.dynamicColor] = s.dynamicColor
-        this[Keys.accent] = s.accent.name
+        this[Keys.style] = s.style.encode()
+        s.myStyle?.let { this[Keys.myStyle] = it.encode() }
         this[Keys.haptics] = s.haptics
         this[Keys.hand] = s.hand.name
-        this[Keys.gridColumns] = s.gridColumns
         this[Keys.onboarded] = s.onboarded
         this[Keys.extraFolders] = s.extraFolders.joinToString("\n")
         this[Keys.backlogOnlyCharging] = s.backlogOnlyCharging
@@ -140,6 +153,12 @@ class SettingsRepository(private val context: Context) {
         this[Keys.linksNote] = s.linksNote
         this[Keys.notesFolder] = s.notesFolder
         this[Keys.attachmentsFolder] = s.attachmentsFolder
+        if (s.backupUri != null) this[Keys.backupUri] = s.backupUri else remove(Keys.backupUri)
+        this[Keys.lastBackupAt] = s.lastBackupAt
+        this[Keys.backupFailed] = s.backupFailed
+        this[Keys.seenVersion] = s.seenVersion
+        this[Keys.firstUsedAt] = s.firstUsedAt
+        this[Keys.supportAsked] = s.supportAsked
     }
 }
 

@@ -16,17 +16,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.HourglassBottom
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.martinvergara.capturas.R
+import dev.martinvergara.capturas.ui.components.SolidButton
 import dev.martinvergara.capturas.ui.components.TabPage
 import dev.martinvergara.capturas.work.Jobs
 import kotlinx.coroutines.delay
@@ -81,7 +78,8 @@ fun OnboardingScreen(onGranted: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Button(
+        SolidButton(
+            stringResource(if (denied) R.string.welcome_open_settings else R.string.welcome_grant),
             onClick = {
                 if (denied) {
                     // After a "don't ask again" the system dialog won't show: app settings instead
@@ -92,10 +90,8 @@ fun OnboardingScreen(onGranted: () -> Unit) {
                     launcher.launch(permissions.toTypedArray())
                 }
             },
-            modifier = Modifier.fillMaxWidth().height(56.dp).navigationBarsPadding(),
-        ) {
-            Text(stringResource(if (denied) R.string.welcome_open_settings else R.string.welcome_grant))
-        }
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+        )
     }
 }
 
@@ -115,7 +111,7 @@ private fun Feature(index: Int, icon: ImageVector, text: Int) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(
-            Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+            Modifier.size(48.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)

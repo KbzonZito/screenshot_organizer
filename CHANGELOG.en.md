@@ -4,6 +4,18 @@ English version of [CHANGELOG.md](CHANGELOG.md): keep both with the same version
 
 ## [Unreleased]
 
+- A look of its own, "the box": a colored box at the bottom with search and tabs, and your screenshots over a plain interior. Pick the color of the box, the interior, columns, density, and whether they sit joined or apart. The Settings tab is now Style.
+- Review: new screenshots ten at a time, with your thumb. Right keeps, left goes to the trash, up is temporary.
+- Reads QR and bar codes: connect to a Wi-Fi network, open a link or copy a code.
+- Search by date: type "receipts december", "yesterday" or "last week", or pick a range.
+- Long-press a screenshot and drag to select several.
+- Expenses: adds up your receipts by month, with corrections by hand and CSV export.
+- Links: a list inside the app, with no need for Obsidian. You can also share links or several images to Shoebox from another app.
+- Remind me: tonight, tomorrow, Saturday, by the date in the screenshot, or whenever you want.
+- Vault: screenshots only shown with your fingerprint, face or screen lock. It does not encrypt the files: they are still in your Gallery.
+- Weekly backup in a folder you choose, keeping the last four. It now includes links, corrected expenses, reminders, the vault and your style.
+- The models that read the text ship inside the APK again: it is about 38 MB, but nothing depends on Google Play Services or sends it metrics. Needs a 64-bit ARM phone.
+- About: what's new, privacy, licenses and "Report a problem", which shows you the report before sending it.
 - Ready for thousands of screenshots: Home, categories, temporary and search load in parts as you scroll, instead of keeping the whole list in memory.
 - Search no longer stops at 2000 results, and "Best matches first" puts screenshots with the whole word on top.
 - Duplicates are found as each screenshot is read: the screen opens right away and updates on its own.

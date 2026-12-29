@@ -1,6 +1,8 @@
 package dev.martinvergara.capturas.index
 
 import dev.martinvergara.capturas.analysis.fold
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** What the user is looking for: words plus filters. */
 data class SearchFilter(
@@ -16,6 +18,8 @@ data class SearchFilter(
     val until: Long? = null,
     /** Whole-word matches first, instead of newest first. Only means something with [text]. */
     val bestFirst: Boolean = false,
+    /** Understand "yesterday" or "in december" as a date instead of words to find (see [DateWords]). */
+    val dateWords: Boolean = true,
 ) {
     val isEmpty get() = text.isBlank() && category == null && app == null && keep == null && !hasLink && !hasDate && !hasPlace && from == null && until == null
 }
@@ -33,7 +37,14 @@ object SearchQuery {
     private fun words(text: String): List<String>? =
         fold(text).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.takeIf { it.isNotEmpty() }
 
-    fun build(f: SearchFilter): ThumbQuery {
+    fun build(filter: SearchFilter, today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): ThumbQuery {
+        val dates = if (filter.dateWords) DateWords.find(filter.text, today) else null
+        // A range picked by hand wins over the words
+        val f = if (dates == null) filter else filter.copy(
+            text = dates.rest,
+            from = filter.from ?: dates.from.atStartOfDay(zone).toInstant().toEpochMilli(),
+            until = filter.until ?: (dates.until.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1),
+        )
         val where = ArrayList<String>()
         val args = ArrayList<Any>()
         match(f.text)?.let {

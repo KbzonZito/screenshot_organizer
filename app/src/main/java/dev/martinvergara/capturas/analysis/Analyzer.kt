@@ -6,14 +6,14 @@ import android.util.Size
 import android.view.textclassifier.TextClassificationManager
 import android.view.textclassifier.TextClassifier
 import android.view.textclassifier.TextLinks
-import com.google.android.gms.common.moduleinstall.ModuleInstall
-import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
+import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import dev.martinvergara.capturas.index.Analysis
+import dev.martinvergara.capturas.index.Expense
 import dev.martinvergara.capturas.index.Found
 import dev.martinvergara.capturas.index.Rule
 import dev.martinvergara.capturas.index.Screenshot
@@ -25,27 +25,17 @@ import java.time.ZoneId
 
 /**
  * Reads one screenshot: text and image labels (ML Kit), what the text contains (links, dates,
- * places…), a perceptual hash for duplicates, and the category. The ML Kit models are kept by
- * Google Play services on the phone; the app has no internet permission and nothing leaves it.
+ * places…), a perceptual hash for duplicates, and the category. The ML Kit models come
+ * inside the app, which has no internet permission: nothing can leave it.
  */
 class Analyzer(private val context: Context) {
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    private val scanner by lazy { BarcodeScanning.getClient() }
     private val labeler by lazy {
         ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.65f).build())
     }
 
-    data class Result(val screenshot: Screenshot, val found: List<Found>)
-
-    /**
-     * Whether Play services has the models. If not, asks it to download them (it does so on its
-     * own, also without the app open) and returns false: screenshots stay pending until then.
-     */
-    suspend fun modelsReady(): Boolean = runCatching {
-        val client = ModuleInstall.getClient(context)
-        if (client.areModulesAvailable(recognizer, labeler).await().areModulesAvailable()) return@runCatching true
-        client.installModules(ModuleInstallRequest.newBuilder().addApi(recognizer).addApi(labeler).build())
-        false
-    }.getOrDefault(false)
+    data class Result(val screenshot: Screenshot, val found: List<Found>, val expense: Expense?)
 
     suspend fun analyze(shot: Screenshot, rules: List<Rule>): Result {
         val uri = screenshotUri(shot.id)
@@ -61,11 +51,12 @@ class Analyzer(private val context: Context) {
         }
         val fullText = text.text
         val labels = runCatching { labeler.process(image).await().map { it.text } }.getOrDefault(emptyList())
+        val codes = runCatching { scanner.process(image).await().mapNotNull(Barcodes::toFound) }.getOrDefault(emptyList())
         val hash = runCatching { dHash(context, shot) }.getOrNull()
 
         val zone = ZoneId.systemDefault()
         val taken = LocalDateTime.ofInstant(Instant.ofEpochMilli(shot.dateTaken), zone)
-        val extracted = Extractors.all(fullText, taken, zone) + systemPlaces(fullText)
+        val extracted = codes + Extractors.all(fullText, taken, zone) + systemPlaces(fullText)
         val found = extracted.distinctBy { it.type to fold(it.value) }.map {
             Found(screenshotId = shot.id, type = it.type.name, value = it.value, display = it.display, at = it.at, allDay = it.allDay)
         }
@@ -84,7 +75,8 @@ class Analyzer(private val context: Context) {
             hasDate = extracted.any { it.type == FoundType.Date },
             hasPlace = extracted.any { it.type == FoundType.Place },
         )
-        return Result(updated, found)
+        val expense = Receipts.expense(shot.id, lines, shot.sourceApp, shot.dateTaken, found.filter { it.type == FoundType.Date.name }.mapNotNull { it.at })
+        return Result(updated, found, expense)
     }
 
     /**
@@ -125,6 +117,7 @@ class Analyzer(private val context: Context) {
 
     fun close() {
         recognizer.close()
+        scanner.close()
         labeler.close()
     }
 }

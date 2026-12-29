@@ -1,9 +1,26 @@
 package dev.martinvergara.capturas.ui.components
 
 import android.graphics.drawable.Drawable
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import dev.martinvergara.capturas.settings.LocalAppSettings
+import java.util.concurrent.TimeUnit
 import android.util.LruCache
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -11,7 +28,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,11 +49,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.HourglassBottom
-import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -81,40 +93,93 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Screenshot grid grouped by day, with selection and pinch to change the number of columns. */
-@OptIn(ExperimentalFoundationApi::class)
+/** Margin at the sides of a grid, and of what goes with it. */
+@Composable
+fun gridSide() = if (LocalAppSettings.current.style.compact) 12.dp else 20.dp
+
+/**
+ * Screenshot grid grouped by day. A long press selects, dragging from there selects a range, and
+ * a pinch changes the number of columns. The first day is the title of the screen when [titled].
+ */
 @Composable
 fun ThumbGrid(
     items: LazyPagingItems<GridItem>,
-    columns: Int,
     selected: Set<Long>,
     onOpen: (Thumb) -> Unit,
-    onToggle: (Thumb) -> Unit,
+    onSelect: (Set<Long>) -> Unit,
     modifier: Modifier = Modifier,
     onColumnsChange: ((Int) -> Unit)? = null,
     state: LazyGridState = rememberLazyGridState(),
-    contentPadding: PaddingValues = PaddingValues(12.dp),
     header: (@Composable () -> Unit)? = null,
-    /** Short text over each thumbnail (for example "in 3 days"). */
-    caption: (@Composable (Thumb) -> String)? = null,
+    titled: Boolean = false,
+    /** Beside the first day, when [titled]. */
+    titleNote: String? = null,
 ) {
+    val style = LocalAppSettings.current.style
+    val columns = style.columns
     val selecting = selected.isNotEmpty()
     val currentColumns by rememberUpdatedState(columns)
-    val restoring = rememberPlace(state, items, headers = if (header == null) 0 else 1)
+    val headers = if (header == null) 0 else 1
+    val restoring = rememberPlace(state, items, headers)
+    val gap = if (style.joined) 1.dp else if (style.compact) 4.dp else 8.dp
+    val side = gridSide()
+    // Joined screenshots reach the edges; titles keep their margin
+    val textSide = if (style.joined) side else 0.dp
+    val tick = rememberTick()
+
+    val drag = remember { DragSelection() }
+    val density = LocalDensity.current
+    drag.edge = with(density) { 72.dp.toPx() }
+    val extend by rememberUpdatedState {
+        val at = drag.nearest(state)
+        if (at != null && at != drag.last) {
+            drag.last = at
+            val range = minOf(at, drag.anchor)..maxOf(at, drag.anchor)
+            val ids = range.mapNotNull { i -> (i - headers).takeIf { it in 0 until items.itemCount }?.let { (items.peek(it) as? GridItem.Shot)?.thumb?.id } }
+            tick()
+            onSelect(drag.base + ids)
+        }
+    }
+    // Near an edge the grid scrolls under the finger
+    LaunchedEffect(drag.active) {
+        while (drag.active) {
+            withFrameNanos { }
+            val speed = drag.speed(state)
+            if (speed != 0f) {
+                state.scrollBy(speed)
+                extend()
+            }
+        }
+    }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         state = state,
-        modifier = modifier.graphicsLayer { alpha = if (restoring.value) 0f else 1f }.then(
-            if (onColumnsChange == null) Modifier else Modifier.pinchToChange { delta ->
-                onColumnsChange((currentColumns + delta).coerceIn(2, 6))
-            },
-        ),
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier.graphicsLayer { alpha = if (restoring.value) 0f else 1f }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (drag.active) {
+                            drag.position = event.changes.first().position
+                            extend()
+                            event.changes.forEach { if (it.pressed) it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                    drag.active = false
+                }
+            }
+            .then(
+                if (onColumnsChange == null) Modifier else Modifier.pinchToChange { delta ->
+                    onColumnsChange((currentColumns + delta).coerceIn(2, 6))
+                },
+            ),
+        contentPadding = PaddingValues(start = if (style.joined) 0.dp else side, end = if (style.joined) 0.dp else side, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap),
+        verticalArrangement = Arrangement.spacedBy(gap),
     ) {
-        if (header != null) item(span = { GridItemSpan(maxLineSpan) }, key = "header") { header() }
+        if (header != null) item(span = { GridItemSpan(maxLineSpan) }, key = "header") { Box(Modifier.padding(horizontal = textSide)) { header() } }
         items(
             count = items.itemCount,
             key = items.itemKey { if (it is GridItem.Shot) it.thumb.id else "day-${(it as GridItem.Day).date}" },
@@ -122,24 +187,68 @@ fun ThumbGrid(
             contentType = { i -> if (items.peek(i) is GridItem.Day) "day" else "thumb" },
         ) { i ->
             when (val item = items[i]) {
-                is GridItem.Day -> DayHeader(item.date, Modifier.animateItem())
+                is GridItem.Day -> DayHeader(item.date, titled && i == 0, titleNote, Modifier.animateItem().padding(horizontal = textSide))
                 is GridItem.Shot -> {
                     val thumb = item.thumb
                     ThumbCell(
                         thumb = thumb,
                         selected = thumb.id in selected,
                         selecting = selecting,
-                        caption = caption?.invoke(thumb),
                         modifier = Modifier
                             .animateItem()
                             .combinedClickable(
-                                onClick = { if (selecting) onToggle(thumb) else onOpen(thumb) },
-                                onLongClick = { onToggle(thumb) },
+                                onClick = {
+                                    if (selecting) onSelect(if (thumb.id in selected) selected - thumb.id else selected + thumb.id) else onOpen(thumb)
+                                },
+                                onLongClickLabel = stringResource(R.string.action_select),
+                                onLongClick = {
+                                    drag.start(i + headers, selected + thumb.id)
+                                    onSelect(selected + thumb.id)
+                                },
                             ),
                     )
                 }
                 null -> Unit
             }
+        }
+    }
+}
+
+/** A selection being dragged. Positions are indexes in the grid, header included. */
+private class DragSelection {
+    var active by mutableStateOf(false)
+    var anchor = 0
+    var last = 0
+    var base: Set<Long> = emptySet()
+    var position = Offset.Unspecified
+    var edge = 0f
+
+    fun start(index: Int, selected: Set<Long>) {
+        anchor = index
+        last = index
+        base = selected
+        position = Offset.Unspecified
+        active = true
+    }
+
+    /** The screenshot closest to the finger, so gaps and day titles don't break the drag. */
+    fun nearest(state: LazyGridState): Int? {
+        if (position == Offset.Unspecified) return null
+        val y = position.y + state.layoutInfo.viewportStartOffset
+        return state.layoutInfo.visibleItemsInfo.filter { it.key is Long }.minByOrNull {
+            val dx = it.offset.x + it.size.width / 2f - position.x
+            val dy = it.offset.y + it.size.height / 2f - y
+            dx * dx + dy * dy
+        }?.index
+    }
+
+    fun speed(state: LazyGridState): Float {
+        if (position == Offset.Unspecified) return 0f
+        val height = state.layoutInfo.viewportSize.height
+        return when {
+            position.y < edge -> -(edge - position.y) / 6f
+            position.y > height - edge -> (position.y - (height - edge)) / 6f
+            else -> 0f
         }
     }
 }
@@ -201,69 +310,72 @@ private fun Modifier.pinchToChange(onStep: (Int) -> Unit) = pointerInput(Unit) {
 }
 
 @Composable
-private fun DayHeader(day: LocalDate, modifier: Modifier) {
+private fun DayHeader(day: LocalDate, title: Boolean, note: String?, modifier: Modifier) {
     val today = remember { LocalDate.now() }
     val text = when (day) {
-        today -> androidx.compose.ui.res.stringResource(R.string.today)
-        today.minusDays(1) -> androidx.compose.ui.res.stringResource(R.string.yesterday)
+        today -> stringResource(R.string.today)
+        today.minusDays(1) -> stringResource(R.string.yesterday)
         else -> remember(day) {
             val pattern = if (day.year == today.year) "EEE d MMM" else "d MMM yyyy"
             day.format(DateTimeFormatter.ofPattern(pattern))
         }
+    }.replaceFirstChar { it.uppercase() }
+    if (title) {
+        Row(modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.alignByBaseline().weight(1f).semantics { heading() })
+            if (note != null) Text(note, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.alignByBaseline())
+        }
+    } else {
+        Text(text, style = MaterialTheme.typography.titleMedium, modifier = modifier.padding(top = 20.dp, bottom = 4.dp).semantics { heading() })
     }
-    Text(
-        text.replaceFirstChar { it.uppercase() },
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp),
-    )
 }
 
+/** One screenshot, always straight: a dark dot when it is kept, a label with the days left when it is temporary. */
 @Composable
-fun ThumbCell(thumb: Thumb, selected: Boolean, selecting: Boolean, modifier: Modifier = Modifier, caption: String? = null) {
-    val scale by animateFloatAsState(
-        if (selected) 0.88f else 1f,
-        spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
-        label = "select",
-    )
-    val ring by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, label = "ring")
+fun ThumbCell(thumb: Thumb, selected: Boolean, selecting: Boolean, modifier: Modifier = Modifier) {
+    val style = LocalAppSettings.current.style
+    val colors = MaterialTheme.colorScheme
+    val scale by animateFloatAsState(if (selected) 0.9f else 1f, spring(stiffness = Spring.StiffnessMedium), label = "select")
+    val shape = if (style.joined) RectangleShape else MaterialTheme.shapes.extraSmall
+    val label = if (thumb.keepState == Keep.TEMPORARY) expiryLabel(thumb.expiresAt) else null
+    val kept = thumb.keepState == Keep.KEPT
+    val description = listOfNotNull(
+        thumb.sourceApp ?: stringResource(R.string.screenshot),
+        stringResource(R.string.kept).takeIf { kept },
+        label?.let { "${stringResource(R.string.action_temporary)}, $it" },
+    ).joinToString(", ")
     Box(
         modifier
-            .aspectRatio(9f / 16f)
+            .aspectRatio(if (style.compact) 1f else 0.74f)
             .scale(scale)
-            .clip(RoundedCornerShape(14.dp))
-            .border(3.dp, ring, RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            .clip(shape)
+            .background(colors.surfaceContainerHighest)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                if (selecting) this.selected = selected
+            },
     ) {
         AsyncImage(
             model = screenshotUri(thumb.id),
-            contentDescription = thumb.sourceApp,
+            contentDescription = null,
             contentScale = ContentScale.Crop,
             // The top of a screenshot says the most (title bar, first messages)
             alignment = Alignment.TopCenter,
             modifier = Modifier.fillMaxSize(),
         )
-        Row(
-            Modifier.align(Alignment.BottomStart).padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (thumb.sourcePackage != null) AppIcon(thumb.sourcePackage, Modifier.size(20.dp))
-            if (!caption.isNullOrEmpty()) {
-                Text(
-                    caption,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.Black.copy(alpha = 0.55f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            }
+        Box(Modifier.fillMaxSize().border(if (selected) 3.dp else 1.dp, if (selected) colors.onSurface else colors.onSurface.copy(alpha = 0.1f), shape))
+        if (kept) {
+            Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(12.dp).background(Color(0xFF1A1A18), CircleShape).border(2.dp, Color.White, CircleShape))
         }
-        when (thumb.keepState) {
-            Keep.TEMPORARY -> Badge(Icons.Filled.HourglassBottom, Modifier.align(Alignment.TopEnd))
-            Keep.KEPT -> Badge(Icons.Filled.PushPin, Modifier.align(Alignment.TopEnd))
+        if (label != null) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 16.sp),
+                color = colors.onPrimaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).background(colors.primaryContainer).padding(horizontal = 6.dp, vertical = 3.dp),
+            )
         }
         AnimatedVisibility(
             visible = selecting,
@@ -272,31 +384,21 @@ fun ThumbCell(thumb: Thumb, selected: Boolean, selecting: Boolean, modifier: Mod
             modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
         ) {
             Box(
-                Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.35f))
-                    .border(1.5.dp, Color.White, CircleShape),
+                Modifier.size(22.dp).background(if (selected) colors.primaryContainer else Color.White, CircleShape).border(1.5.dp, Color(0xFF1A1A18), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                if (selected) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp))
+                if (selected) Icon(Icons.Filled.Check, null, tint = colors.onPrimaryContainer, modifier = Modifier.size(15.dp))
             }
         }
     }
 }
 
 @Composable
-private fun Badge(icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier) {
-    Box(
-        modifier
-            .padding(6.dp)
-            .size(22.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.tertiaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
-    }
+private fun expiryLabel(expiresAt: Long?): String? {
+    val left = (expiresAt ?: return null) - System.currentTimeMillis()
+    if (left <= 0) return stringResource(R.string.expired)
+    val days = TimeUnit.MILLISECONDS.toDays(left).toInt()
+    return if (days == 0) stringResource(R.string.expires_today) else pluralStringResource(R.plurals.expires_in_days, days, days)
 }
 
 private val iconCache = LruCache<String, ImageBitmap>(64)

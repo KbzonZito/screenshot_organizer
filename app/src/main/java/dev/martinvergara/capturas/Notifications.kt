@@ -7,6 +7,7 @@ import android.content.Context
 object Notifications {
     const val CHANNEL_NEW = "new_screenshot"
     const val CHANNEL_CLEANUP = "cleanup"
+    const val CHANNEL_REMINDERS = "reminders"
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -18,6 +19,9 @@ object Notifications {
                 },
                 NotificationChannel(CHANNEL_CLEANUP, context.getString(R.string.channel_cleanup), NotificationManager.IMPORTANCE_LOW).apply {
                     description = context.getString(R.string.channel_cleanup_description)
+                },
+                NotificationChannel(CHANNEL_REMINDERS, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = context.getString(R.string.channel_reminders_description)
                 },
             ),
         )
