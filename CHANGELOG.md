@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
 - Estilo propio, "La caja": una caja de color abajo con la búsqueda y las pestañas, y tus capturas sobre un interior liso. Eliges el color de la caja, el interior, las columnas, la densidad y si van pegadas o separadas. La pestaña Ajustes ahora es Estilo.
 - Repaso: las capturas nuevas de a diez, con el pulgar. Derecha mantener, izquierda papelera, arriba temporal.
 - Lee códigos QR y de barras: conectarte a una red Wi-Fi, abrir un enlace o copiar un código.

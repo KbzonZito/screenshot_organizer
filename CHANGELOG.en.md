@@ -4,6 +4,8 @@ English version of [CHANGELOG.md](CHANGELOG.md): keep both with the same version
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
 - A look of its own, "the box": a colored box at the bottom with search and tabs, and your screenshots over a plain interior. Pick the color of the box, the interior, columns, density, and whether they sit joined or apart. The Settings tab is now Style.
 - Review: new screenshots ten at a time, with your thumb. Right keeps, left goes to the trash, up is temporary.
 - Reads QR and bar codes: connect to a Wi-Fi network, open a link or copy a code.
