@@ -8,6 +8,7 @@ import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.analysis.FoundType
 import dev.martinvergara.capturas.analysis.OcrLines
+import dev.martinvergara.capturas.analysis.TitleGuess
 import dev.martinvergara.capturas.index.Found
 import dev.martinvergara.capturas.index.SavedLink
 import dev.martinvergara.capturas.index.Screenshot
@@ -77,7 +78,9 @@ object Obsidian {
             val taken = Instant.ofEpochMilli(shot.dateTaken).atZone(ZoneId.systemDefault())
             val title = context.getString(R.string.obsidian_note_title, taken.format(stamp))
             val found = Graph.db.screenshots().foundNow(shot.id)
-            val markdown = noteMarkdown(context, shot, note, image.name ?: shot.displayName, taken.format(iso), found)
+            val name = image.name ?: shot.displayName
+            val markdown = if (settings.noteTemplate.isBlank()) noteMarkdown(context, shot, note, name, taken.format(iso), found)
+            else NoteTemplate.render(settings.noteTemplate, values(context, shot, note, name, taken.format(iso), found))
             val file = notes.findFile("$title.md") ?: notes.createFile("text/markdown", title) ?: return@runCatching false
             write(context, file.uri, markdown)
             true
@@ -120,6 +123,36 @@ object Obsidian {
         }.getOrDefault(false)
     }
 
+    /** A note of its own in the notes folder. The same title is written again, not twice. */
+    suspend fun writeNote(context: Context, title: String, markdown: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val settings = Graph.settings.settings.first()
+            val root = vault(context, settings) ?: return@runCatching false
+            val notes = dirAt(root, paths(context, settings).notesFolder) ?: return@runCatching false
+            val file = notes.findFile("$title.md") ?: notes.createFile("text/markdown", title) ?: return@runCatching false
+            write(context, file.uri, markdown)
+            true
+        }.getOrDefault(false)
+    }
+
+    suspend fun categoryName(context: Context, key: String?): String? = key?.let {
+        CategoryKey.base(it)?.let { c -> context.getString(c.label) }
+            ?: CategoryKey.customId(it)?.let { id -> Graph.db.categories().custom().first().firstOrNull { c -> c.id == id }?.name }
+    }
+
+    private suspend fun values(context: Context, shot: Screenshot, note: String, imageName: String, created: String, found: List<Found>) = mapOf(
+        "title" to shot.title.ifBlank { TitleGuess.from(OcrLines.decode(shot.lines)) ?: shot.sourceApp.orEmpty() },
+        "created" to created,
+        "date" to created.substringBefore('T'),
+        "app" to shot.sourceApp.orEmpty(),
+        "category" to categoryName(context, shot.category).orEmpty(),
+        "note" to note.trim(),
+        "summary" to shot.summary,
+        "image" to "![[$imageName]]",
+        "links" to found.filter { it.type == FoundType.Link.name }.joinToString("\n") { "- [${it.display.escapeBrackets()}](${it.value})" },
+        "text" to OcrLines.decode(shot.lines).map { it.text }.ifEmpty { shot.text.lines() }.filter { it.isNotBlank() }.joinToString("\n") { "> $it" },
+    )
+
     private suspend fun noteMarkdown(
         context: Context,
         shot: Screenshot,
@@ -128,13 +161,11 @@ object Obsidian {
         created: String,
         found: List<Found>,
     ): String {
-        val category = shot.category?.let { key ->
-            CategoryKey.base(key)?.let { context.getString(it.label) }
-                ?: CategoryKey.customId(key)?.let { id -> Graph.db.categories().custom().first().firstOrNull { it.id == id }?.name }
-        }
+        val category = categoryName(context, shot.category)
         return buildString {
             appendLine("---")
             appendLine("created: $created")
+            if (shot.title.isNotBlank()) appendLine("title: \"${shot.title.replace("\"", "'")}\"")
             shot.sourceApp?.let { appendLine("source: \"${it.replace("\"", "'")}\"") }
             category?.let { appendLine("category: \"${it.replace("\"", "'")}\"") }
             appendLine("tags: [${context.getString(R.string.obsidian_tag)}]")
@@ -142,6 +173,10 @@ object Obsidian {
             appendLine()
             appendLine("![[$imageName]]")
             appendLine()
+            if (shot.summary.isNotBlank()) {
+                appendLine(shot.summary)
+                appendLine()
+            }
             if (note.isNotBlank()) {
                 appendLine(note.trim())
                 appendLine()

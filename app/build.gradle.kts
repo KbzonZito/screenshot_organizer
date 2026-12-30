@@ -10,6 +10,13 @@ val appVersion = providers.gradleProperty("appVersion").get()
 // "-dev.123" en CI desde main, "-test.abc123" en APK locales; vacío en releases
 val versionSuffix = providers.environmentVariable("VERSION_SUFFIX").getOrElse("")
 
+/** 1.2.3 → 1020399 y 1.2.3-rc.4 → 1020304: la versión final siempre es mayor que sus pruebas (y que las de antes, 0.6.0 = 600). */
+fun codeOf(version: String): Int {
+    val (major, minor, patch) = version.substringBefore('-').split(".").map { it.toInt() }
+    val candidate = version.substringAfter('-', "").substringAfterLast('.').toIntOrNull() ?: 99
+    return (major * 10_000 + minor * 100 + patch) * 100 + candidate
+}
+
 android {
     namespace = "dev.martinvergara.capturas"
     compileSdk {
@@ -20,8 +27,7 @@ android {
         applicationId = "dev.martinvergara.capturas"
         minSdk = 31 // MANAGE_MEDIA (papelera sin diálogo) existe desde Android 12
         targetSdk = 37
-        val (major, minor, patch) = appVersion.split(".").map { it.toInt() }
-        versionCode = major * 10_000 + minor * 100 + patch
+        versionCode = codeOf(appVersion)
         versionName = appVersion + versionSuffix
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -122,8 +128,13 @@ dependencies {
     testImplementation(libs.room.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test)
+    debugImplementation(libs.compose.ui.test.manifest)
 }
 
 tasks.withType<Test>().configureEach {
     testLogging { events("failed") }
+    // Clases de prueba a la vez, cada una en su proceso: la mitad de la espera
+    maxParallelForks = 3
 }

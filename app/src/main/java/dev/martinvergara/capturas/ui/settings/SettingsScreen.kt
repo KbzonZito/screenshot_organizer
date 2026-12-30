@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Rule
 import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Close
@@ -50,16 +51,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.martinvergara.capturas.BuildConfig
 import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.R
 import dev.martinvergara.capturas.actions.Backup
+import dev.martinvergara.capturas.actions.NoteTemplate
 import dev.martinvergara.capturas.actions.Obsidian
+import dev.martinvergara.capturas.actions.WeeklyNote
 import dev.martinvergara.capturas.settings.AppSettings
 import dev.martinvergara.capturas.settings.LocalAppSettings
 import dev.martinvergara.capturas.ui.AboutRoute
+import dev.martinvergara.capturas.ui.AiRoute
 import dev.martinvergara.capturas.ui.DuplicatesRoute
 import dev.martinvergara.capturas.ui.Navigator
 import dev.martinvergara.capturas.ui.RulesRoute
@@ -70,6 +75,7 @@ import dev.martinvergara.capturas.ui.components.formatDate
 import dev.martinvergara.capturas.ui.components.rememberTick
 import dev.martinvergara.capturas.work.BackupWorker
 import dev.martinvergara.capturas.work.Jobs
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -143,6 +149,12 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
                 checked = settings.backlogOnlyCharging,
                 onChange = { on -> update { s -> s.copy(backlogOnlyCharging = on) } },
             )
+            SwitchRow(
+                title = stringResource(R.string.settings_coupons),
+                summary = stringResource(R.string.settings_coupons_summary),
+                checked = settings.couponReminders,
+                onChange = { on -> update { s -> s.copy(couponReminders = on) } },
+            )
             ActionRow(
                 icon = Icons.Outlined.AdminPanelSettings,
                 title = stringResource(R.string.settings_manage_media),
@@ -200,11 +212,25 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
                 PathField(stringResource(R.string.obsidian_links_note), settings.linksNote, paths.linksNote) { v -> onUpdate { it.copy(linksNote = v) } }
                 PathField(stringResource(R.string.obsidian_notes_folder), settings.notesFolder, paths.notesFolder) { v -> onUpdate { it.copy(notesFolder = v) } }
                 PathField(stringResource(R.string.obsidian_attachments), settings.attachmentsFolder, paths.attachmentsFolder) { v -> onUpdate { it.copy(attachmentsFolder = v) } }
+                SwitchRow(
+                    title = stringResource(R.string.weekly_note),
+                    summary = stringResource(R.string.weekly_note_summary),
+                    checked = settings.weeklyNote,
+                    onChange = { on ->
+                        update { s -> s.copy(weeklyNote = on) }
+                        if (on) scope.launch { Graph.settings.settings.first { it.weeklyNote }; WeeklyNote.writeIfDue(context) }
+                    },
+                )
+                TemplateField(settings.noteTemplate) { v -> onUpdate { it.copy(noteTemplate = v) } }
                 TextButton(onClick = {
                     releaseFolder(context, vault.toString(), settings.backupUri)
                     onUpdate { it.copy(vaultUri = null) }
                 }) { Text(stringResource(R.string.obsidian_disconnect)) }
             }
+        }
+
+        Section("Shoebox AI") {
+            ActionRow(Icons.Outlined.AutoAwesome, stringResource(R.string.ai_row), stringResource(R.string.ai_row_summary)) { navigator.open(AiRoute) }
         }
 
         Section(stringResource(R.string.settings_more)) {
@@ -253,6 +279,27 @@ private fun releaseFolder(context: Context, folder: String, other: String?) {
         context.contentResolver.releasePersistableUriPermission(
             Uri.parse(folder), Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
         )
+    }
+}
+
+/** The user's own note. Blank keeps the usual one. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TemplateField(value: String, onSave: (String) -> Unit) {
+    var text by remember(value) { mutableStateOf(value) }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        label = { Text(stringResource(R.string.template)) },
+        placeholder = { Text(stringResource(R.string.template_default)) },
+        supportingText = { Text(stringResource(R.string.template_variables) + " " + NoteTemplate.VARIABLES.joinToString(" ") { "{{$it}}" }) },
+        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+        maxLines = 14,
+        modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused && text != value) onSave(text) },
+    )
+    Row {
+        if (text.isBlank()) TextButton(onClick = { onSave(NoteTemplate.EXAMPLE) }) { Text(stringResource(R.string.template_example)) }
+        else TextButton(onClick = { text = ""; onSave("") }) { Text(stringResource(R.string.template_reset)) }
     }
 }
 

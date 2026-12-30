@@ -86,13 +86,13 @@ interface ScreenshotDao {
     suspend fun getAll(ids: List<Long>): List<Screenshot>
 
     /** Grids load by pages; [ThumbQuery] builds the three queries of a list so they always agree. */
-    @RawQuery(observedEntities = [Screenshot::class])
+    @RawQuery(observedEntities = [Screenshot::class, CollectionItem::class])
     fun pagedThumbs(query: SupportSQLiteQuery): PagingSource<Int, Thumb>
 
     @RawQuery
     suspend fun ids(query: SupportSQLiteQuery): List<Long>
 
-    @RawQuery(observedEntities = [Screenshot::class])
+    @RawQuery(observedEntities = [Screenshot::class, CollectionItem::class])
     fun countOf(query: SupportSQLiteQuery): Flow<Int>
 
     @Query("SELECT $THUMB FROM screenshots WHERE vaulted = 0 ORDER BY dateTaken DESC, id DESC LIMIT :limit")
@@ -161,8 +161,11 @@ interface ScreenshotDao {
         return true
     }
 
-    @Query("DELETE FROM found WHERE screenshotId = :id")
+    @Query("DELETE FROM found WHERE screenshotId = :id AND ai = 0")
     suspend fun deleteFound(id: Long)
+
+    @Query("DELETE FROM found WHERE screenshotId = :id AND ai = 1")
+    suspend fun deleteFoundByAi(id: Long)
 
     @Insert
     suspend fun insertFound(found: List<Found>)
@@ -179,6 +182,9 @@ interface ScreenshotDao {
             "ORDER BY id LIMIT :limit",
     )
     suspend fun autoClassified(after: Long, limit: Int): List<Screenshot>
+
+    @Query("SELECT * FROM screenshots WHERE analysisState = ${Analysis.DONE} AND text != '' AND id > :after ORDER BY id LIMIT :limit")
+    suspend fun analyzed(after: Long, limit: Int): List<Screenshot>
 
     @Query("SELECT id FROM screenshots WHERE analysisState = ${Analysis.DONE} AND categoryManual = 1")
     suspend fun sortedByHand(): List<Long>
@@ -239,9 +245,64 @@ interface ScreenshotDao {
     @Query("SELECT COUNT(*) FROM screenshots WHERE keepState = ${Keep.TEMPORARY} AND expiresAt <= :until")
     suspend fun expiringBefore(until: Long): Int
 
+    // --- Albums and putting back together
+
+    @Query("UPDATE screenshots SET moved = 1 WHERE id IN (:ids)")
+    suspend fun setMoved(ids: List<Long>)
+
+    @Query("SELECT id FROM screenshots WHERE moved = 1")
+    suspend fun movedIds(): List<Long>
+
+    @Query("UPDATE screenshots SET sourceApp = :app, sourcePackage = :pkg WHERE id = :id")
+    suspend fun setSource(id: Long, app: String?, pkg: String?)
+
+    /** What the week left, for its note. Temporary ones are on their way out: not listed. */
+    @Query(
+        "SELECT * FROM screenshots WHERE vaulted = 0 AND keepState != ${Keep.TEMPORARY} AND dateTaken >= :from AND dateTaken < :until " +
+            "ORDER BY category, dateTaken LIMIT 500",
+    )
+    suspend fun takenBetween(from: Long, until: Long): List<Screenshot>
+
+    // --- Shoebox AI. The vault never takes part
+
+    @Query("UPDATE screenshots SET title = :title, summary = :summary, aiState = ${Ai.DONE} WHERE id = :id AND aiState != ${Ai.NEVER}")
+    suspend fun saveAi(id: Long, title: String, summary: String)
+
+    @Query("UPDATE screenshots SET aiState = :state WHERE id IN (:ids)")
+    suspend fun setAiState(ids: List<Long>, state: Int)
+
+    @Query("UPDATE screenshots SET aiState = ${Ai.NONE} WHERE aiState = ${Ai.SENT}")
+    suspend fun forgetSentToAi()
+
+    @Query(
+        "SELECT * FROM screenshots WHERE vaulted = 0 AND analysisState = ${Analysis.DONE} AND aiState = ${Ai.NONE} AND id < :before " +
+            "AND length(text) > 20 AND (sourceApp IS NULL OR sourceApp NOT IN (:blocked)) ORDER BY id DESC LIMIT :limit",
+    )
+    suspend fun unreadByAi(before: Long, blocked: List<String>, limit: Int): List<Screenshot>
+
+    @Query(
+        "SELECT COUNT(*) FROM screenshots WHERE vaulted = 0 AND analysisState = ${Analysis.DONE} AND aiState = ${Ai.NONE} " +
+            "AND length(text) > 20 AND (sourceApp IS NULL OR sourceApp NOT IN (:blocked))",
+    )
+    fun unreadByAiCount(blocked: List<String>): Flow<Int>
+
+    @Query(
+        "SELECT * FROM screenshots WHERE vaulted = 0 AND aiState != ${Ai.NEVER} AND analysisState = ${Analysis.DONE} " +
+            "AND dateTaken BETWEEN :from AND :until AND (sourceApp IS NULL OR sourceApp NOT IN (:blocked)) " +
+            "AND id IN (SELECT rowid FROM screenshots_fts WHERE screenshots_fts MATCH :match) ORDER BY dateTaken DESC LIMIT 200",
+    )
+    suspend fun candidates(match: String, from: Long, until: Long, blocked: List<String>): List<Screenshot>
+
+    /** For proposing collections: only titles and dates leave. */
+    @Query(
+        "SELECT * FROM screenshots WHERE vaulted = 0 AND title != '' AND aiState = ${Ai.DONE} " +
+            "AND (sourceApp IS NULL OR sourceApp NOT IN (:blocked)) ORDER BY dateTaken DESC LIMIT :limit",
+    )
+    suspend fun titled(blocked: List<String>, limit: Int): List<Screenshot>
+
     // --- Backup
 
-    @Query("SELECT * FROM screenshots WHERE categoryManual = 1 OR keepState != ${Keep.NONE} OR note != '' OR vaulted = 1 OR remindAt IS NOT NULL OR id IN (SELECT screenshotId FROM expenses WHERE manual = 1 OR excluded = 1)")
+    @Query("SELECT * FROM screenshots WHERE categoryManual = 1 OR aiState = ${Ai.NEVER} OR title != '' OR moved = 1 OR id IN (SELECT screenshotId FROM collection_items) OR keepState != ${Keep.NONE} OR note != '' OR vaulted = 1 OR remindAt IS NOT NULL OR id IN (SELECT screenshotId FROM expenses WHERE manual = 1 OR excluded = 1)")
     suspend fun getAllWithUserData(): List<Screenshot>
 
     @Query("SELECT displayName, id FROM screenshots")
@@ -327,6 +388,66 @@ interface LinkDao {
 
     @Delete
     suspend fun delete(link: SavedLink)
+}
+
+data class CollectionRow(
+    val id: Long, val name: String, val createdAt: Long, val count: Int,
+    /** The newest one, for the cover. */
+    val cover: Long?,
+)
+
+@Dao
+interface CollectionDao {
+    @Query(
+        "SELECT c.id, c.name, c.createdAt, COUNT(s.id) AS count, " +
+            "(SELECT s2.id FROM collection_items i2 JOIN screenshots s2 ON s2.id = i2.screenshotId WHERE i2.collectionId = c.id AND s2.vaulted = 0 " +
+            "ORDER BY s2.dateTaken DESC, s2.id DESC LIMIT 1) AS cover " +
+            "FROM collections c LEFT JOIN collection_items i ON i.collectionId = c.id " +
+            "LEFT JOIN screenshots s ON s.id = i.screenshotId AND s.vaulted = 0 GROUP BY c.id ORDER BY c.createdAt DESC, c.id DESC",
+    )
+    fun all(): Flow<List<CollectionRow>>
+
+    @Query("SELECT * FROM collections")
+    suspend fun allNow(): List<Collection>
+
+    @Query("SELECT * FROM collections WHERE id = :id")
+    fun observe(id: Long): Flow<Collection?>
+
+    @Query("SELECT collectionId FROM collection_items WHERE screenshotId = :id")
+    suspend fun of(id: Long): List<Long>
+
+    @Query("SELECT * FROM collection_items")
+    suspend fun items(): List<CollectionItem>
+
+    @Insert
+    suspend fun insert(collection: Collection): Long
+
+    @Query("UPDATE collections SET name = :name WHERE id = :id")
+    suspend fun rename(id: Long, name: String)
+
+    /** Only the group: its screenshots stay. */
+    @Query("DELETE FROM collections WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun add(items: List<CollectionItem>)
+
+    suspend fun add(id: Long, shots: kotlin.collections.Collection<Long>) = add(shots.map { CollectionItem(id, it) })
+
+    @Query("DELETE FROM collection_items WHERE collectionId = :id AND screenshotId IN (:shots)")
+    suspend fun remove(id: Long, shots: List<Long>)
+}
+
+@Dao
+interface SearchDao {
+    @Query("SELECT * FROM saved_searches ORDER BY createdAt DESC, id DESC")
+    fun all(): Flow<List<SavedSearch>>
+
+    @Insert
+    suspend fun insert(search: SavedSearch): Long
+
+    @Query("DELETE FROM saved_searches WHERE id = :id")
+    suspend fun delete(id: Long)
 }
 
 /** Expired temporary screenshots, looked at again every minute while someone is watching. */

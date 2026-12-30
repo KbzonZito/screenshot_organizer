@@ -15,9 +15,18 @@ A place for your screenshots. Shoebox reads every new screenshot on your phone, 
 - **QR and bar codes**, links, dates, addresses and phone numbers become buttons: connect to the Wi-Fi, create the event, open the map.
 - **Expenses** adds up your receipts by month, with corrections by hand and CSV export.
 - **Links**, **reminders**, and a **vault** that opens with your fingerprint. The vault hides screenshots inside Shoebox; it does not encrypt the files.
+- **Collections** for a trip, a purchase or a project, and **saved searches** as extra dividers of the box.
+- **Share safely**: crop the phone's bars and cover cards, passwords, emails and phone numbers. The app finds them, you check. It shares a copy.
+- **Join** screenshots taken while scrolling into one long image.
+- **Parcels and coupons**: copy the tracking number or the code, and get a reminder the day before a coupon expires.
 - **Duplicates** and near duplicates, side by side.
-- **Obsidian**: send a screenshot with its text and your note to your vault.
+- **Obsidian**: send a screenshot with its text and your note to your vault, in your own note format, plus a weekly summary if you want one.
+- **Tablets**: the grid stays beside the open screenshot.
 - **Your style**: the color of the box, light or dark interior, columns, density, left or right hand. English and Spanish.
+
+## Optional: Shoebox AI
+
+[Shoebox AI](https://github.com/KbzonZito/shoebox_ai) is a separate app that uses your own Claude API key to add titles, summaries, translation and answers about your screenshots. It is the only one of the two with internet access. Without it, Shoebox works the same and stays offline. If you install it, you choose what it may do, card numbers and passwords are covered before sending, and you can read everything that was sent.
 
 ## Install
 

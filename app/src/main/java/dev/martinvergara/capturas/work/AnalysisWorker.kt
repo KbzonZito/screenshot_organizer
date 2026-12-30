@@ -2,20 +2,27 @@ package dev.martinvergara.capturas.work
 
 import android.content.Context
 import androidx.room.withTransaction
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.WorkRequest
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.martinvergara.capturas.Graph
+import dev.martinvergara.capturas.ai.AiWorker
 import dev.martinvergara.capturas.analysis.Analyzer
+import dev.martinvergara.capturas.analysis.FoundType
 import dev.martinvergara.capturas.extras.RecentWidget
 import dev.martinvergara.capturas.index.Analysis
 import dev.martinvergara.capturas.index.Keep
 import dev.martinvergara.capturas.index.Screenshot
 import dev.martinvergara.capturas.media.MediaIndex
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -113,7 +120,15 @@ object AfterAnalysis {
             }
             if (settings.nextIsTemporary) Graph.settings.update { it.copy(nextIsTemporary = false) }
         }
+        if (settings.couponReminders && current.remindAt == null) {
+            val zone = ZoneId.systemDefault()
+            dao.foundNow(current.id).filter { it.type == FoundType.Coupon.name }.mapNotNull { it.at }.minOrNull()
+                ?.let { Reminders.dayBefore(LocalDateTime.ofInstant(Instant.ofEpochMilli(it), zone), LocalDateTime.now()) }
+                ?.let { Reminders.set(context, current.id, it.atZone(zone).toInstant().toEpochMilli()) }
+        }
         if (settings.notifyNew) NewScreenshotNotification.show(context, current, dao.foundNow(current.id))
+        // Not for one that is leaving in a few days
+        if (current.keepState != Keep.TEMPORARY) AiWorker.read(context, current.id)
         runCatching { RecentWidget.refresh(context) }
     }
 }
@@ -133,6 +148,8 @@ internal fun Jobs.enqueueAnalysis(context: Context, fresh: List<Long>, onlyCharg
 internal fun Jobs.analyzeBacklog(context: Context, onlyCharging: Boolean, policy: ExistingWorkPolicy) {
     val request = OneTimeWorkRequestBuilder<AnalysisWorker>()
         .setConstraints(Constraints.Builder().setRequiresCharging(onlyCharging).setRequiresBatteryNotLow(true).build())
+        // Being killed halfway counts as a failed try: without this, the wait doubles every time
+        .setBackoffCriteria(BackoffPolicy.LINEAR, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
         .build()
     WorkManager.getInstance(context).enqueueUniqueWork("analysis-backlog", policy, request)
 }

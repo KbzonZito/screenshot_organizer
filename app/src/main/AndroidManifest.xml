@@ -26,6 +26,9 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- El complemento opcional Shoebox AI, el único de los dos con internet -->
+        <package android:name="dev.martinvergara.shoebox.ai" />
+        <package android:name="dev.martinvergara.shoebox.ai.debug" />
     </queries>
 
     <application
@@ -69,6 +72,16 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
 
         <receiver
             android:name=".work.NotificationActionReceiver"

@@ -16,13 +16,19 @@ import dev.martinvergara.capturas.Graph
 import dev.martinvergara.capturas.MainActivity
 import dev.martinvergara.capturas.Notifications
 import dev.martinvergara.capturas.R
+import dev.martinvergara.capturas.actions.WeeklyNote
 import dev.martinvergara.capturas.analysis.Classifier
+import dev.martinvergara.capturas.analysis.Extractors
 import dev.martinvergara.capturas.analysis.FoundType
 import dev.martinvergara.capturas.analysis.OcrLines
 import dev.martinvergara.capturas.analysis.Receipts
 import dev.martinvergara.capturas.analysis.Signals
+import dev.martinvergara.capturas.index.Found
 import dev.martinvergara.capturas.index.Rule
 import dev.martinvergara.capturas.index.Screenshot
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 
@@ -34,6 +40,7 @@ import kotlinx.coroutines.flow.first
 class CleanupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val context = applicationContext
+        WeeklyNote.writeIfDue(context)
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return Result.success()
         val dao = Graph.db.screenshots()
         val now = System.currentTimeMillis()
@@ -93,9 +100,29 @@ object Reclassify {
         // Receipts sorted by hand are not touched above, but their amounts are new too
         val dao = Graph.db.screenshots()
         dao.sortedByHand().forEach { id -> dao.get(id)?.let { readExpense(it) } }
+        // 5: tracking numbers and coupons, found in the text already read
+        if (settings.classifierVersion >= 4) findNewTypes()
         // Before 4 nobody looked for QR codes: every screenshot is read again in the background
         if (settings.classifierVersion < 4) dao.readAllAgain()
         Graph.settings.update { it.copy(classifierVersion = Classifier.VERSION) }
+    }
+
+    private suspend fun findNewTypes() {
+        val dao = Graph.db.screenshots()
+        val zone = ZoneId.systemDefault()
+        var last = Long.MIN_VALUE
+        while (true) {
+            val batch = dao.analyzed(last, 200)
+            if (batch.isEmpty()) return
+            batch.forEach { shot ->
+                val known = dao.foundNow(shot.id).map { it.type to it.value }
+                val fresh = Extractors.all(shot.text, LocalDateTime.ofInstant(Instant.ofEpochMilli(shot.dateTaken), zone), zone)
+                    .filter { (it.type == FoundType.Tracking || it.type == FoundType.Coupon) && (it.type.name to it.value) !in known }
+                    .map { Found(screenshotId = shot.id, type = it.type.name, value = it.value, display = it.display, at = it.at, allDay = it.allDay) }
+                if (fresh.isNotEmpty()) dao.insertFound(fresh)
+            }
+            last = batch.last().id
+        }
     }
 
     suspend fun run() {

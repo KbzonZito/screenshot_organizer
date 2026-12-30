@@ -35,7 +35,13 @@ class MediaIndex(private val context: Context, private val dao: ScreenshotDao, p
 
     suspend fun sync(extraFolders: List<String> = emptyList()): SyncResult = mutex.withLock {
         withContext(Dispatchers.IO) {
-            val rows = query(extraFolders)
+            val inFolders = query(extraFolders)
+            val listed = inFolders.mapTo(HashSet()) { it.id }
+            // Moved to an album from here: looked for by id, wherever they are
+            val moved = dao.movedIds().filter { it !in listed }.chunked(500).flatMap { ids ->
+                query("${MediaStore.Images.Media._ID} IN (${ids.joinToString()})", emptyArray())
+            }
+            val rows = inFolders + moved
             val known = dao.generations().associate { it.id to it.generation }
             val now = System.currentTimeMillis()
 
@@ -59,6 +65,11 @@ class MediaIndex(private val context: Context, private val dao: ScreenshotDao, p
     }
 
     private fun query(extraFolders: List<String>): List<MediaFields> {
+        val folders = listOf("%Screenshots%") + extraFolders.map { "${it.trimEnd('/')}/%" }
+        return query(folders.joinToString(" OR ") { "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?" }, folders.toTypedArray())
+    }
+
+    private fun query(selection: String, args: Array<String>): List<MediaFields> {
         val projection = arrayOf(
             MediaStore.Images.Media._ID,
             MediaStore.Images.Media.DISPLAY_NAME,
@@ -71,10 +82,8 @@ class MediaIndex(private val context: Context, private val dao: ScreenshotDao, p
             MediaStore.Images.Media.MIME_TYPE,
             MediaStore.Images.Media.GENERATION_MODIFIED,
         )
-        val folders = listOf("%Screenshots%") + extraFolders.map { "${it.trimEnd('/')}/%" }
-        val selection = folders.joinToString(" OR ") { "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?" }
         val out = ArrayList<MediaFields>()
-        context.contentResolver.query(IMAGES, projection, selection, folders.toTypedArray(), null)?.use { c ->
+        context.contentResolver.query(IMAGES, projection, selection, args, null)?.use { c ->
             val id = c.getColumnIndexOrThrow(projection[0])
             val name = c.getColumnIndexOrThrow(projection[1])
             val path = c.getColumnIndexOrThrow(projection[2])

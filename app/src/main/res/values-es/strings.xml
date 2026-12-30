@@ -407,12 +407,123 @@
         <item quantity="other">Las capturas temporales van a la papelera después de %1$d días, salvo que las mantengas.</item>
     </plurals>
     <string-array name="whats_new">
-        <item>Shoebox tiene su propio estilo: la caja. Elige su color, el interior y cómo se ven las capturas en Estilo.</item>
-        <item>Repasa las capturas nuevas de a diez: derecha mantener, izquierda papelera, arriba temporal.</item>
-        <item>También se leen los códigos QR y de barras: conéctate a una red Wi-Fi, abre un enlace o copia un código.</item>
-        <item>Busca por fecha: «recibos de diciembre», «ayer», «la semana pasada».</item>
-        <item>Gastos suma tus recibos por mes. Enlaces guarda los que elijas.</item>
-        <item>Recordatorios, un cofre que se abre con tu huella y un respaldo semanal.</item>
+        <item>Colecciones: junta las capturas de un viaje o una compra. Una puede estar en varias.</item>
+        <item>Une en una imagen larga las capturas tomadas al desplazarte.</item>
+        <item>Comparte una copia sin las barras del teléfono y con los datos privados tapados.</item>
+        <item>Mantén el dedo en una captura para ampliarla y suéltalo sobre un enlace o un código para copiarlo.</item>
+        <item>También encuentra envíos y cupones, y avisa antes de que venza un cupón.</item>
+        <item>Guarda búsquedas como separadores de la caja, mueve capturas a un álbum y elige el formato de tus notas de Obsidian.</item>
+        <item>En una tablet, la cuadrícula queda junto a la captura abierta. Y hay un complemento opcional, Shoebox AI.</item>
     </string-array>
     <string name="privacy_file">PRIVACY.es.md</string>
+    <string name="collections">Colecciones</string>
+    <string name="collections_none">Aún no hay colecciones</string>
+    <string name="collections_none_body">Junta las capturas de un viaje, una compra o un proyecto. Una captura puede estar en varias.</string>
+    <string name="collections_ai">Proponer colecciones</string>
+    <string name="collections_ai_none">Nada que juntar. Las colecciones salen de capturas que Shoebox AI ya tituló.</string>
+    <string name="collections_ai_create">Crear colecciones</string>
+    <string name="collection_new">Nueva colección</string>
+    <string name="collection_add">Añadir a una colección</string>
+    <string name="collection_remove">Sacar de esta colección</string>
+    <string name="collection_rename">Cambiar nombre</string>
+    <string name="collection_delete">Eliminar colección</string>
+    <string name="collection_delete_body">Sus capturas se quedan donde están.</string>
+    <string name="collection_empty">Vacía. Selecciona capturas y toca Más para añadirlas.</string>
+    <string name="album_move">Mover a un álbum</string>
+    <string name="album_body">Los archivos pasan a ese álbum de la galería. Siguen en Shoebox.</string>
+    <string name="album_name">Álbum</string>
+    <string name="album_move_here">Mover</string>
+    <string name="stitch">Unir en una</string>
+    <string name="stitch_summary">Una imagen larga con capturas tomadas al desplazarte</string>
+    <string name="stitch_failed">No se pueden unir</string>
+    <string name="stitch_failed_body">Tienen que ser del mismo tamaño, %1$d como máximo, y no formar una imagen demasiado larga.</string>
+    <string name="stitch_not_saved">No se pudo guardar la imagen</string>
+    <string name="share_editor">Recortar y tapar al compartir</string>
+    <string name="share_editor_summary">Comparte una copia. La captura no cambia</string>
+    <string name="share_editor_hint">Toca una línea para taparla o mostrarla. Arrastra los bordes para recortar. Revísala: algún dato puede escaparse.</string>
+    <string name="share_editor_none">No se encontraron datos privados, pero revísala. Toca una línea para taparla y arrastra los bordes para recortar.</string>
+    <string name="share_editor_bars">Sin barras</string>
+    <string name="kind_card">Tarjetas y cuentas</string>
+    <string name="kind_secret">Contraseñas y códigos</string>
+    <string name="kind_email">Correos</string>
+    <string name="kind_phone">Teléfonos</string>
+    <string name="search_original">Buscar el original</string>
+    <string name="search_save">Guardar búsqueda</string>
+    <string name="search_unsave">Quitar de guardadas</string>
+    <string name="searches_saved">Guardadas</string>
+    <string name="searches_recent">Recientes</string>
+    <string name="suggest_category">En %1$s</string>
+    <string name="suggest_app">De %1$s</string>
+    <string name="filter_coupon">Cupones</string>
+    <string name="filter_tracking">Envíos</string>
+    <string name="settings_coupons">Recordarme los cupones</string>
+    <string name="settings_coupons_summary">El día antes de que venzan, si la captura muestra la fecha</string>
+    <string name="weekly_note">Resumen semanal</string>
+    <string name="weekly_note_summary">Una nota con las capturas de la semana pasada, por categoría</string>
+    <string name="weekly_note_title">Capturas %1$s</string>
+    <string name="template">Plantilla de nota</string>
+    <string name="template_default">El formato de Shoebox</string>
+    <string name="template_variables">Puedes usar:</string>
+    <string name="template_example">Empezar con un ejemplo</string>
+    <string name="template_reset">Volver al formato normal</string>
+    <string name="ai_row">Lectura más lista, opcional</string>
+    <string name="ai_row_summary">Títulos, resúmenes y respuestas con tu propia clave de Claude</string>
+    <string name="ai_what">Una app aparte que manda el texto de tus capturas a Claude, con tu propia clave. Shoebox no se conecta a internet, la tengas o no, y todo funciona sin ella.</string>
+    <string name="ai_never">Lo que nunca sale</string>
+    <string name="ai_never_body">El cofre, las apps de abajo y las capturas que marques «No usar IA». Los números de tarjeta, contraseñas y códigos se tapan antes en el teléfono, pero el filtro puede fallar.</string>
+    <string name="ai_apps">Apps excluidas</string>
+    <string name="ai_apps_body">Los bancos y gestores de contraseñas empiezan excluidos. Toca una para cambiarla y revisa que los tuyos estén marcados.</string>
+    <string name="ai_state">Ahora</string>
+    <string name="ai_none_on">No hay nada activado. Elige qué usar en Shoebox AI.</string>
+    <string name="ai_spent">%1$s de %2$s este mes</string>
+    <string name="ai_old_send">Enviar</string>
+    <string name="ai_old_sent">Enviadas. Las respuestas llegan en menos de un día.</string>
+    <string name="ai_open">Abrir Shoebox AI</string>
+    <string name="ai_get">Obtener Shoebox AI</string>
+    <string name="ai_allow">Permitir IA en esta</string>
+    <string name="ai_forbid">No usar IA en esta</string>
+    <string name="ai_read">Título y resumen</string>
+    <string name="ai_translate">Traducir</string>
+    <string name="ai_format">Ordenar como nota</string>
+    <string name="ai_problem_off">Actívalo primero en Shoebox AI</string>
+    <string name="ai_problem_no_key">Shoebox AI necesita tu clave</string>
+    <string name="ai_problem_bad_key">Claude no aceptó la clave. Revísala en Shoebox AI</string>
+    <string name="ai_problem_cap">Llegaste al límite de este mes. Puedes subirlo en Shoebox AI</string>
+    <string name="ai_problem_offline">Sin conexión. Inténtalo más tarde</string>
+    <string name="ai_problem_busy">Claude está ocupado. Inténtalo en un rato</string>
+    <string name="ai_problem_credit">Tu cuenta de Claude no tiene saldo</string>
+    <string name="ai_problem_refused">Claude no quiso responder esta</string>
+    <string name="ai_problem_failed">Shoebox AI no respondió. Revisa que las dos apps estén actualizadas</string>
+    <string name="ask_title">Preguntarle a la caja</string>
+    <string name="ask_hint">¿Cuánto pagué de luz?</string>
+    <string name="ask_send">Preguntar</string>
+    <string name="ask_body">Tu teléfono elige las pocas capturas que tienen que ver con la pregunta, y solo se manda su texto.</string>
+    <string name="ask_nothing">Nada en la caja tiene que ver con eso. No se mandó nada.</string>
+    <string name="ask_sources">De estas capturas</string>
+    <string name="ask_check">Puede equivocarse: compruébalo en las capturas.</string>
+    <plurals name="stitch_gaps">
+        <item quantity="one">%1$d unión no tiene nada en común: va una debajo de la otra.</item>
+        <item quantity="many">%1$d uniones no tienen nada en común: va una debajo de la otra.</item>
+        <item quantity="other">%1$d uniones no tienen nada en común: va una debajo de la otra.</item>
+    </plurals>
+    <plurals name="ai_on">
+        <item quantity="one">%1$d función activada</item>
+        <item quantity="many">%1$d funciones activadas</item>
+        <item quantity="other">%1$d funciones activadas</item>
+    </plurals>
+    <plurals name="ai_waiting">
+        <item quantity="one">%1$d captura espera respuesta</item>
+        <item quantity="many">%1$d capturas esperan respuesta</item>
+        <item quantity="other">%1$d capturas esperan respuesta</item>
+    </plurals>
+    <plurals name="ai_old">
+        <item quantity="one">Leer %1$d captura antigua</item>
+        <item quantity="many">Leer %1$d capturas antiguas</item>
+        <item quantity="other">Leer %1$d capturas antiguas</item>
+    </plurals>
+    <plurals name="ai_old_confirm">
+        <item quantity="one">Se mandará el texto de %1$d captura. Costará alrededor de %2$s.</item>
+        <item quantity="many">Se mandará el texto de %1$d capturas. Costará alrededor de %2$s.</item>
+        <item quantity="other">Se mandará el texto de %1$d capturas. Costará alrededor de %2$s.</item>
+    </plurals>
 </resources>

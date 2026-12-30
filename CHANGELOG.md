@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+- Colecciones: junta las capturas de un viaje, una compra o un proyecto. Una captura puede estar en varias.
+- Unir: varias capturas hechas al ir bajando quedan en una sola imagen larga, sin repetir lo que se cruza.
+- Recortar y tapar antes de compartir: quita las barras del teléfono y tapa tarjetas, claves, correos y teléfonos en una copia. La original no cambia.
+- Lupa: mantén el dedo sobre una captura abierta para agrandarla, y suéltalo sobre un enlace o un código para copiarlo.
+- Envíos y cupones: reconoce números de seguimiento y códigos de descuento, con filtros propios y un aviso el día antes de que venza un cupón.
+- Búsquedas guardadas como separadores de la caja, búsquedas recientes y sugerencias de apps y categorías al escribir.
+- Mover capturas a un álbum de la Galería y buscar en internet la página original de una captura.
+- Obsidian: elige el formato de tus notas y recibe, si quieres, un resumen semanal por categoría.
+- En tablet, la cuadrícula queda al lado de la captura abierta.
+- Conexión con Shoebox AI, una app aparte y opcional que usa tu propia clave de Claude para títulos, resúmenes, traducción y preguntas. Shoebox sigue sin permiso de internet.
+- El respaldo incluye colecciones, búsquedas guardadas, títulos y el formato de tus notas.
+- Arreglado: si el teléfono cerraba la app muchas veces mientras leía capturas antiguas, cada intento esperaba el doble que el anterior.
+- Con letra grande del sistema, los nombres de las acciones se leen completos.
+
 ## [0.6.0] - 2026-12-29
 
 - Estilo propio, "La caja": una caja de color abajo con la búsqueda y las pestañas, y tus capturas sobre un interior liso. Eliges el color de la caja, el interior, las columnas, la densidad y si van pegadas o separadas. La pestaña Ajustes ahora es Estilo.

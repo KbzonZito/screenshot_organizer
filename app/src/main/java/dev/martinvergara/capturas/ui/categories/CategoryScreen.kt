@@ -116,7 +116,7 @@ fun CategoryScreen(key: String, navigator: Navigator, vm: CategoryViewModel = vi
         )
         AnimatedContent(selected.isNotEmpty(), label = "bottom") { selecting ->
             if (selecting) {
-                SelectionBar(selected, onClear = { selected = emptySet() })
+                SelectionBar(selected, onClear = { selected = emptySet() }, navigator = navigator)
             } else {
                 BackBox(navigator::back) {
                     if (customCategory != null) {

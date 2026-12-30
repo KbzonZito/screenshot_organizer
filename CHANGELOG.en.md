@@ -4,6 +4,20 @@ English version of [CHANGELOG.md](CHANGELOG.md): keep both with the same version
 
 ## [Unreleased]
 
+- Collections: put together the screenshots of a trip, a purchase or a project. One screenshot can be in several.
+- Join: screenshots taken while scrolling become one long image, without repeating what overlaps.
+- Crop and cover before sharing: removes the phone's bars and covers cards, passwords, emails and phone numbers in a copy. The original doesn't change.
+- Magnifier: hold a finger on an open screenshot to enlarge it, and lift it over a link or a code to copy it.
+- Parcels and coupons: finds tracking numbers and discount codes, with their own filters and a reminder the day before a coupon expires.
+- Saved searches as dividers of the box, recent searches, and suggested apps and categories while you type.
+- Move screenshots to a Gallery album, and search the web for the page a screenshot came from.
+- Obsidian: choose the format of your notes and get, if you want, a weekly summary by category.
+- On a tablet, the grid stays beside the open screenshot.
+- Connects to Shoebox AI, a separate, optional app that uses your own Claude key for titles, summaries, translation and questions. Shoebox still has no internet permission.
+- The backup includes collections, saved searches, titles and your note format.
+- Fixed: if the phone closed the app many times while it read old screenshots, each try waited twice as long as the one before.
+- With large system text, the names of the actions are shown in full.
+
 ## [0.6.0] - 2026-12-29
 
 - A look of its own, "the box": a colored box at the bottom with search and tabs, and your screenshots over a plain interior. Pick the color of the box, the interior, columns, density, and whether they sit joined or apart. The Settings tab is now Style.

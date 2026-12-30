@@ -4,7 +4,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
 import dev.martinvergara.capturas.Graph
+import dev.martinvergara.capturas.index.Ai
 import dev.martinvergara.capturas.index.AppDatabase
+import dev.martinvergara.capturas.index.Collection
+import dev.martinvergara.capturas.index.SavedSearch
+import dev.martinvergara.capturas.index.SearchFilter
 import dev.martinvergara.capturas.index.CategoryPrefs
 import dev.martinvergara.capturas.index.CustomCategory
 import dev.martinvergara.capturas.index.Expense
@@ -38,6 +42,10 @@ object Backup {
         val links: List<L> = emptyList(),
         val style: BoxStyle? = null,
         val myStyle: BoxStyle? = null,
+        /** Since 0.7. */
+        val collections: List<C> = emptyList(),
+        val searches: List<Q> = emptyList(),
+        val noteTemplate: String = "",
     )
 
     @Serializable data class Cat(val id: Long, val name: String, val icon: String)
@@ -46,11 +54,15 @@ object Backup {
     @Serializable data class S(
         val name: String, val category: String?, val manual: Boolean, val keep: Int, val expiresAt: Long?, val note: String,
         val vault: Boolean = false, val remindAt: Long? = null, val expense: E? = null,
+        val title: String = "", val summary: String = "", val noAi: Boolean = false, val moved: Boolean = false,
     )
+    /** [items]: file names, like everything else about screenshots here. */
+    @Serializable data class C(val name: String, val createdAt: Long, val items: List<String>)
+    @Serializable data class Q(val name: String, val filter: String, val createdAt: Long)
     @Serializable data class E(val merchant: String, val cents: Long, val currency: String, val at: Long, val excluded: Boolean)
     @Serializable data class L(val url: String, val display: String, val app: String?, val takenAt: Long, val savedAt: Long, val sentAt: Long?)
 
-    private const val VERSION = 2
+    private const val VERSION = 3
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; prettyPrint = true }
 
     suspend fun export(context: Context, uri: Uri): Int = withContext(Dispatchers.IO) {
@@ -74,11 +86,18 @@ object Backup {
                 S(
                     s.displayName, s.category, s.categoryManual, s.keepState, s.expiresAt, s.note, s.vaulted, s.remindAt,
                     expenses[s.id]?.let { E(it.merchant, it.cents, it.currency, it.at, it.excluded) },
+                    s.title, s.summary, s.aiState == Ai.NEVER, s.moved,
                 )
             },
             links = db.links().all().first().map { L(it.url, it.display, it.sourceApp, it.takenAt, it.savedAt, it.sentAt) },
             style = settings.style,
             myStyle = settings.myStyle,
+            collections = db.collections().items().groupBy { it.collectionId }.let { items ->
+                val names = shots.associate { it.id to it.displayName }
+                db.collections().allNow().map { c -> C(c.name, c.createdAt, items[c.id].orEmpty().mapNotNull { names[it.screenshotId] }) }
+            },
+            searches = db.searches().all().first().map { Q(it.name, it.filter, it.createdAt) },
+            noteTemplate = settings.noteTemplate,
         )
     }
 
@@ -87,7 +106,7 @@ object Backup {
         val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
         val file = decode(text)
         val restored = restore(file)
-        Graph.settings.update { it.copy(style = file.style ?: it.style, myStyle = file.myStyle ?: it.myStyle) }
+        Graph.settings.update { it.copy(style = file.style ?: it.style, myStyle = file.myStyle ?: it.myStyle, noteTemplate = file.noteTemplate.ifBlank { it.noteTemplate }) }
         Reminders.scheduleAll(context)
         restored
     }
@@ -124,7 +143,22 @@ object Backup {
                 if (s.vault) dao.putInVault(listOf(id))
                 s.remindAt?.let { dao.setReminder(id, it) }
                 s.expense?.let { db.expenses().save(Expense(id, it.merchant, it.cents, it.currency, it.at, manual = true, excluded = it.excluded)) }
+                if (s.title.isNotBlank() || s.summary.isNotBlank()) dao.saveAi(id, s.title, s.summary)
+                if (s.noAi) dao.setAiState(listOf(id), Ai.NEVER)
+                if (s.moved) dao.setMoved(listOf(id))
                 restored++
+            }
+            val collections = db.collections().allNow()
+            file.collections.forEach { c ->
+                val id = collections.firstOrNull { it.name.equals(c.name, ignoreCase = true) }?.id
+                    ?: db.collections().insert(Collection(name = c.name, createdAt = c.createdAt))
+                db.collections().add(id, c.items.mapNotNull { byName[it] })
+            }
+            val searches = db.searches().all().first()
+            file.searches.forEach { q ->
+                // Categories of the user have new ids here
+                val filter = SearchFilter.decode(q.filter)?.let { it.copy(category = key(it.category)).encode() } ?: return@forEach
+                if (searches.none { it.name == q.name && it.filter == filter }) db.searches().insert(SavedSearch(name = q.name, filter = filter, createdAt = q.createdAt))
             }
             db.links().insert(file.links.map { SavedLink(it.url, it.display, it.app, it.takenAt, it.savedAt, it.sentAt) })
         }

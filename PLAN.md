@@ -243,11 +243,12 @@ Versiones intermedias, igual que hasta ahora (cada una probada en el S24 y publi
 | **0.4 estilo propio** | El rediseño (ver "Estilo propio"). Va antes que las funciones nuevas para no dibujar cada pantalla dos veces. |
 | **0.5 organizar** | "Por revisar" con el modo Repaso, códigos QR, fechas en la búsqueda, seleccionar arrastrando, densidad. |
 | **0.6 acciones** | Recordarme esto, Gastos, Enlaces sin Obsidian, compartir varias, Cofre, respaldo automático. |
+| **0.7 colecciones y compartir** | Lo que estaba para 1.1 y "Después": colecciones, unir, recortar y tapar, búsquedas guardadas, envíos y cupones, buscar el original, resumen semanal, tablet, mover a álbum, plantilla de nota. |
 | **Shoebox AI 0.1** | Complemento aparte con Haiku (ver "IA opcional"). Lleva su propia versión: no atrasa la 1.0. |
 | **0.9 candidata** | Sin funciones nuevas: las listas de abajo. *Pre-release* en GitHub, una o dos semanas en el S24, solo arreglos. |
 | **1.0.0** | La última 0.9.x sin errores abiertos que importen. |
 
-Las tablas 0.4 y 0.5 de más arriba siguen siendo el detalle de cada función; **esta tabla manda en el orden**. Quedan para después de la 1.0: búsquedas recientes, Mover a álbum, tapar datos, plantilla de nota de Obsidian y lo marcado "Después" en "Funciones nuevas propuestas".
+Las tablas 0.4 y 0.5 de más arriba siguen siendo el detalle de cada función; **esta tabla manda en el orden**. Todo lo de "Funciones nuevas propuestas" ya está en la 0.7.
 
 ### Lista para la 1.0
 
@@ -255,37 +256,37 @@ Las tablas 0.4 y 0.5 de más arriba siguen siendo el detalle de cada función; *
 - [x] Aplicar la decisión 1. Si es (a): volver a los artefactos `com.google.mlkit:text-recognition` / `image-labeling`, el filtro `arm64-v8a` y las reglas de R8, y sacar `ModuleInstall` y la meta-data `DEPENDENCIES`. Probar el análisis en el APK de release.
 - [x] `PRIVACY.md` (EN) y `PRIVACY.es.md`: qué lee la app, dónde queda (base de datos local), qué escribe en Obsidian (solo en la carpeta que eliges), qué se respalda (solo los ajustes van a la copia de Google, ya está así en `data_extraction_rules.xml`) y la ausencia de internet. Enlazada desde la app y el README.
 - [x] Pantalla de **licencias de terceros** generada en la compilación (plugin AboutLibraries, sin internet) y aviso de los términos de ML Kit.
-- [ ] Revisar el nombre: buscar "Shoebox" en GitHub y en tiendas para no chocar con una app activa del mismo rubro. El appId no cambia.
+- [x] Revisar el nombre (2026-12-29): en GitHub y Google Play hay varias "Shoebox", ninguna de capturas. Las más cercanas son de recibos y contabilidad (Shoeboxed, "Shoebox — Easy bookkeeping"). Sirve para GitHub; para Play habría que volver a mirarlo, con marcas incluidas.
 
 **B. Distribución en GitHub** 🟢
 - [x] **README nuevo** en inglés (+ `README.es.md`): qué hace en una línea, 4–6 capturas de la app (claro y oscuro), funciones, "sin internet" explicado, instalación paso a paso (permitir fuentes desconocidas), Obtainium, verificación, donaciones, compilar, licencia.
 - [x] **Obtainium:** enlace de "Agregar a Obtainium" (`obtainium://add/…`) y una sola APK por release para que no haya que filtrar.
 - [x] **Verificar la descarga:** la huella SHA-256 del certificado (`d51e7975…91cc79`) en el README, el SHA-256 de cada APK en las notas de la release (CI) y la [procedencia firmada por GitHub](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) (`actions/attest-build-provenance`, gratis en repos públicos) para que cualquiera compruebe que el APK salió de este código.
-- [ ] `release.sh` y CI aceptan versiones de prueba (`0.9.0-rc.1` → *pre-release* en GitHub, que Obtainium ignora salvo que el usuario quiera betas).
+- [x] `release.sh` y CI aceptan versiones de prueba (`0.9.0-rc.1` → *pre-release* en GitHub, que Obtainium ignora salvo que el usuario quiera betas).
 - [x] Descripción, temas (`android`, `screenshots`, `ocr`, `privacy`, `material-you`) e imagen para compartir del repo en GitHub.
 
 **C. Donaciones** 🟢
 - [ ] Activar GitHub Sponsors en la cuenta KbzonZito (lo haces tú: pide cuenta bancaria y datos fiscales).
 - [x] `.github/FUNDING.yml` con `github: KbzonZito` y `ko_fi: kbzonzito` (botón "Sponsor" en el repo).
-- [ ] En la app: "Apoyar Shoebox" en Acerca de con las dos opciones (abre el navegador; no hace falta internet en la app) y la tarjeta única de la decisión 3.
+- [x] En la app: "Apoyar" en Acerca de (abre Ko-fi en el navegador) y la tarjeta única de la decisión 3. Falta sumar GitHub Sponsors cuando esté activo.
 - [ ] Revisar que `ko-fi.com/kbzonzito` sea la misma página de Bookloft, o crear una propia de Shoebox.
-- [ ] Texto en el README y en Acerca de: "Gratis, sin anuncios y sin rastreo. Si te sirve, puedes apoyarla."
+- [x] Texto en el README y en Acerca de: "Gratis, sin anuncios y sin rastreo. Si te sirve, puedes apoyarla."
 
 **D. Dentro de la app** 🟡
 - [x] **Pantalla Acerca de:** versión, novedades, código fuente, privacidad, licencias, apoyar, "Buscar actualizaciones" (abre la página de releases en el navegador) y "Informar un problema".
 - [x] **Novedades tras actualizar:** una hoja con la sección del CHANGELOG de esa versión, incluida en el APK (sin internet).
 - [x] **Informar un problema sin internet:** si la app se cae, guardar el error en un archivo local. "Informar un problema" arma el texto (versión, Android, modelo, últimos errores; sin capturas ni texto OCR), lo muestra para revisarlo y abre un issue nuevo en GitHub o lo comparte.
-- [ ] **Ícono final:** adaptativo con versión monocromática (íconos temáticos de Android 13+), revisado en claro, oscuro y en tamaño chico.
-- [ ] Revisar todos los textos en inglés (que suenen naturales, no traducidos) y la bienvenida de punta a punta.
+- [x] **Ícono final:** adaptativo con versión monocromática (íconos temáticos de Android 13+), revisado en claro, oscuro y en tamaño chico.
+- [x] Revisar todos los textos en inglés (que suenen naturales, no traducidos) y la bienvenida de punta a punta.
 
 **E. Calidad** 🟠
 - [ ] **S24 real** (sigue pendiente): nombres de One UI con tus capturas, captura con desplazamiento, carpetas reales, disparador con la app cerrada y ahorro de batería, `MANAGE_MEDIA` y papelera de la Galería de Samsung.
-- [ ] **Volumen:** script que carga 10 000 capturas sintéticas en un emulador; medir el arranque, el scroll, la búsqueda, el backlog completo y la batería en el S24 con un backlog real.
-- [ ] **Versiones de Android:** emuladores propios con API 31, 34, 36 y 37 (bienvenida, permisos, acceso parcial a fotos, papelera).
-- [ ] **Accesibilidad:** TalkBack en todas las pantallas, texto del sistema al 200 %, contraste en oscuro, toques de 48 dp.
-- [ ] **Tablet y plegable:** que la cuadrícula y el detalle se vean bien a lo ancho (sin rediseñar).
-- [ ] **Tests:** DAO y búsqueda con Room en memoria, respaldo de ida y vuelta (exportar → importar), un test de interfaz de la bienvenida y del flujo de temporal.
-- [ ] **Datos 1.0:** congelar el esquema de la base de datos y el formato del respaldo (con número de versión) en la 0.9; desde ahí, solo migraciones.
+- [x] **Volumen:** `scripts/volume.py` carga 10 000 capturas inventadas y mide. En un emulador (Android 14, 2026-12-29): arranque en frío 0,2 s, 0,9 % de cuadros lentos al bajar aunque esté leyendo, 200 MB de memoria y unas 20 capturas leídas por segundo (todo, en menos de 10 min). Falta la batería y el ritmo en el S24.
+- [x] **Versiones de Android:** probada en emuladores con API 31, 34, 36 y 37: bienvenida, permisos, acceso parcial, actualización desde la 0.6.0 (31 y 34), papelera, búsqueda y tapar al compartir.
+- [ ] **Accesibilidad:** hecho en el emulador: texto al 200 %, contraste (con test), botones con nombre y toques de 48 dp. Falta recorrerla con TalkBack hablando en un teléfono.
+- [x] **Tablet y plegable:** cuadrícula y detalle lado a lado.
+- [x] **Tests:** DAO y búsqueda con Room en memoria, respaldo de ida y vuelta, y pruebas de interfaz de la bienvenida y del flujo de temporal.
+- [x] **Datos 1.0:** esquema 4 de la base de datos y formato 3 del respaldo, congelados desde la 0.7. Desde aquí, solo migraciones y campos nuevos con valor por defecto.
 
 **F. Repo y mantenimiento** 🟢
 - [x] Plantillas de issues en inglés (error / idea) que piden versión, Android y modelo, y `SECURITY.md` (cómo avisar un problema de seguridad en privado).
@@ -296,7 +297,7 @@ Las tablas 0.4 y 0.5 de más arriba siguen siendo el detalle de cada función; *
 ### Después de la 1.0
 
 - Versiones semánticas: 1.x.y nunca rompe datos; los parches salen cuando haga falta.
-- 1.1 y siguientes: lo que quedó fuera de 0.4 y 0.5, y "Para más adelante".
+- 1.1 y siguientes: "Para más adelante".
 - Pedir la entrada en IzzyOnDroid (decisión 5).
 - Traducciones de la comunidad con Hosted Weblate (gratis para proyectos libres), si alguien lo pide.
 - Anunciarla (Reddit r/androidapps, XDA): solo si y cuando quieras.
@@ -356,6 +357,8 @@ Las tres opciones tienen maquetas de dos pantallas cada una (fuera del repo). La
 Va en una rama, y "Shoebox Dev" se instala junto a la versión normal para compararlas.
 
 ## IA opcional con Haiku
+
+> **Hecho en Shoebox AI 0.1** (2026-12-29), en su propio repo, [shoebox_ai](https://github.com/KbzonZito/shoebox_ai). Probado solo contra un servidor de mentira en el Mac. Falta el paso 1: comparar 50 capturas reales con una clave de verdad (aciertos, costo y tiempo).
 
 > Propuesto el 2026-12-28. Usa **tu propia API key** de Anthropic, como en Bookloft. Nunca va una key dentro del APK ni en el repo: cualquiera podría sacarla y gastarla. Quien instale la app pone la suya, o no usa la IA.
 

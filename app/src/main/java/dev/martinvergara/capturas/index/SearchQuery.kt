@@ -3,8 +3,11 @@ package dev.martinvergara.capturas.index
 import dev.martinvergara.capturas.analysis.fold
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /** What the user is looking for: words plus filters. */
+@Serializable
 data class SearchFilter(
     val text: String = "",
     val category: String? = null,
@@ -13,6 +16,8 @@ data class SearchFilter(
     val hasLink: Boolean = false,
     val hasDate: Boolean = false,
     val hasPlace: Boolean = false,
+    /** An amount, a tracking number or a coupon ([dev.martinvergara.capturas.analysis.FoundType] name). */
+    val found: String? = null,
     /** Inclusive epoch millis range on dateTaken. */
     val from: Long? = null,
     val until: Long? = null,
@@ -21,7 +26,14 @@ data class SearchFilter(
     /** Understand "yesterday" or "in december" as a date instead of words to find (see [DateWords]). */
     val dateWords: Boolean = true,
 ) {
-    val isEmpty get() = text.isBlank() && category == null && app == null && keep == null && !hasLink && !hasDate && !hasPlace && from == null && until == null
+    val isEmpty get() = text.isBlank() && category == null && app == null && keep == null && !hasLink && !hasDate && !hasPlace && found == null && from == null && until == null
+
+    fun encode(): String = json.encodeToString(this)
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+        fun decode(raw: String): SearchFilter? = runCatching { json.decodeFromString<SearchFilter>(raw) }.getOrNull()
+    }
 }
 
 object SearchQuery {
@@ -33,6 +45,9 @@ object SearchQuery {
 
     /** Same words, but whole. Quoted, so that a typed "OR" stays a word and not an operator. */
     fun matchWhole(text: String): String? = words(text)?.joinToString(" ") { "\"$it\"" }
+
+    /** Any of the words, for questions: how many each screenshot has is counted afterwards. */
+    fun matchAny(words: List<String>): String? = words.takeIf { it.isNotEmpty() }?.joinToString(" OR ") { "$it*" }
 
     private fun words(text: String): List<String>? =
         fold(text).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.takeIf { it.isNotEmpty() }
@@ -57,6 +72,7 @@ object SearchQuery {
         if (f.hasLink) where += "hasLink = 1"
         if (f.hasDate) where += "hasDate = 1"
         if (f.hasPlace) where += "hasPlace = 1"
+        f.found?.let { where += "id IN (SELECT screenshotId FROM found WHERE type = ?)"; args += it }
         f.from?.let { where += "dateTaken >= ?"; args += it }
         f.until?.let { where += "dateTaken <= ?"; args += it }
         val whole = if (f.bestFirst) matchWhole(f.text) else null

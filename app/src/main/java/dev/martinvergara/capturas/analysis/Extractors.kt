@@ -11,7 +11,10 @@ enum class FoundType {
     Link, Email, Phone, Date, Place, Money,
 
     /** From QR and bar codes: a Wi-Fi network, a boarding pass or ticket, or any other code. */
-    Wifi, Pass, Code;
+    Wifi, Pass, Code,
+
+    /** A parcel's tracking number and a discount code (its [Extracted.at] is when it runs out). */
+    Tracking, Coupon;
 
     companion object {
         fun of(name: String): FoundType? = entries.firstOrNull { it.name == name }
@@ -38,8 +41,9 @@ object Extractors {
         val links = links(text).filter { l -> emails.none { it.range.overlaps(l.range) } }
         val dates = Dates.find(text, reference, zone)
         val money = money(text)
-        val phones = phones(text).filter { p -> (dates + money + links).none { it.range.overlaps(p.range) } }
-        return (links + emails + phones + dates + places(text) + money).distinctBy { it.type to it.value }
+        val tracking = tracking(text)
+        val phones = phones(text).filter { p -> (dates + money + links + tracking).none { it.range.overlaps(p.range) } }
+        return (links + emails + phones + dates + places(text) + money + tracking + coupons(text, dates)).distinctBy { it.type to it.value }
     }
 
     // --- Links and emails
@@ -91,6 +95,41 @@ object Extractors {
     fun money(text: String): List<Extracted> = moneyPattern.findAll(text).map { m ->
         Extracted(FoundType.Money, m.value.replace(Regex("\\s+"), " ").trim(), m.value.trim(), m.range)
     }.toList()
+
+    // --- Tracking numbers: the shapes of the big carriers, or anything with digits after its label
+
+    private val carrierPattern = Regex("""(?<![A-Z0-9])(1Z[0-9A-Z]{16}|TBA\d{12}|[A-Z]{2}\d{9}[A-Z]{2})(?![A-Z0-9])""")
+    private val trackingLabel = Regex(
+        """(?i)(?:(?:n[úu]mero|n[°º.]|c[óo]digo|orden)\s+de\s+(?:seguimiento|env[íi]o|rastreo|gu[íi]a)|tracking(?:\s+(?:number|no\.?|id|code))?|seguimiento|rastreo)\s*(?:#|:|n[°º.]|es\b|is\b)?\s*([A-Z0-9][A-Z0-9-]{7,29})(?![\w-])""",
+    )
+
+    fun tracking(text: String): List<Extracted> = (carrierPattern.findAll(text) + trackingLabel.findAll(text))
+        .map { it.groups[1]!! }
+        .filter { g -> g.value.count(Char::isDigit) >= 6 }
+        .map { Extracted(FoundType.Tracking, it.value.uppercase(), it.value.uppercase(), it.range) }
+        .distinctBy { it.value }.toList()
+
+    // --- Discount codes: in capitals, after a label, near something about an offer
+
+    private val couponPattern = Regex(
+        """(?i:\b(?:c[óo]digo|code|cup[óo]n|coupon|promo(?:\s?code)?)(?:\s+(?:de\s+)?(?:descuento|promocional|promo|discount))?)\s*(?i:es\b|is\b)?\s*([:#"“«]?)\s*([A-Z0-9][A-Z0-9-]{3,19})(?![\w-])""",
+    )
+    private val offer = Regex("""(?i)descuento|discount|cup[óo]n|coupon|promo|\boff\b|\d\s?%|oferta|ahorra""")
+    private val notOffer = Regex("""(?i)verificaci|verification|seguridad|security|acceso|\botp\b|postal""")
+    private val runsOut = Regex("""(?i)\b(vence|v[áa]lid[oa]|hasta|expira|caduca|expires?|valid|until|through|ends?)\b""")
+
+    fun coupons(text: String, dates: List<Extracted>): List<Extracted> = couponPattern.findAll(text).mapNotNull { m ->
+        val code = m.groups[2]!!
+        val near = text.substring(maxOf(0, m.range.first - 160), minOf(text.length, m.range.last + 160))
+        val close = text.substring(maxOf(0, m.range.first - 30), minOf(text.length, m.range.last + 30))
+        // A number alone is a code to sign in, and a word in capitals without a label's colon is just a word
+        if (code.value.none(Char::isLetter) || (code.value.none(Char::isDigit) && m.groupValues[1].isEmpty())) return@mapNotNull null
+        if (!offer.containsMatchIn(near) || notOffer.containsMatchIn(close)) return@mapNotNull null
+        val end = dates.firstOrNull { d ->
+            runsOut.findAll(text.substring(maxOf(0, d.range.first - 30), d.range.first)).any()
+        }
+        Extracted(FoundType.Coupon, code.value, code.value, code.range, end?.at, end?.allDay ?: false)
+    }.distinctBy { it.value }.toList()
 
     // --- Street addresses (the system TextClassifier adds more where it can)
 
