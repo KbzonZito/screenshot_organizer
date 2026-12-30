@@ -61,7 +61,7 @@ object AiReader {
         if (!ShoeboxAi.allowed(shot)) return
         dao.saveAi(shot.id, clean(read.title, 90), clean(read.summary, 400))
         val zone = ZoneId.systemDefault()
-        read.category?.takeIf { !shot.categoryManual && valid(it) }?.let { dao.setAutoCategory(shot.id, it, 0.9f) }
+        read.category?.takeIf { !shot.categoryManual }?.let { known(it) }?.let { dao.setAutoCategory(shot.id, it, 0.9f) }
         read.receipt?.let { r ->
             val cents = Receipts.cents(r.total)?.takeIf { it > 0 } ?: return@let
             val at = r.date?.let { moment(it) }?.first?.atZone(zone)?.toInstant()?.toEpochMilli()?.takeIf { it <= shot.dateTaken + 86_400_000L }
@@ -82,8 +82,9 @@ object AiReader {
         )
     }
 
-    private suspend fun valid(key: String): Boolean =
-        CategoryKey.base(key) != null || CategoryKey.customId(key)?.let { id -> Graph.db.categories().custom().first().any { it.id == id } } == true
+    /** The app's own spelling of a category: its capitals can come back changed. */
+    private suspend fun known(key: String): String? =
+        (Category.entries.map { it.key } + Graph.db.categories().custom().first().map { CategoryKey.custom(it.id) }).firstOrNull { it.equals(key, ignoreCase = true) }
 
     private fun clean(s: String, max: Int) = s.replace(Regex("\\s+"), " ").trim().take(max)
 

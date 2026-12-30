@@ -108,7 +108,7 @@ fun problemText(context: Context, problem: String?): String = context.getString(
 )
 
 /** Millionths of a dollar, as money. */
-fun dollars(micros: Long): String = "US$" + String.format(Locale.getDefault(), if (micros < 10_000) "%.4f" else "%.2f", micros / 1_000_000.0)
+fun dollars(micros: Long): String = "US$" + String.format(Locale.getDefault(), if (micros in 1..9_999) "%.4f" else "%.2f", micros / 1_000_000.0)
 
 /** The optional companion: whether it is there, what never goes to it, and reading old screenshots. */
 @OptIn(ExperimentalLayoutApi::class)

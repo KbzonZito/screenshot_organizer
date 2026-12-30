@@ -104,5 +104,7 @@ jobs:
           # Español primero y después inglés
           { section CHANGELOG.md; printf '\n---\n\n**English**\n'; section CHANGELOG.en.md
             printf '\n---\n\nSHA-256: `%s`\n' "$(sha256sum "shoebox-$VERSION.apk" | cut -d' ' -f1)"; } > notes.md
+          # 1.0.0-rc.1 es de prueba: no se ofrece como la última versión
+          if [[ "$VERSION" == *-* ]]; then KIND=--prerelease; else KIND=--latest; fi
           gh release create "$GITHUB_REF_NAME" "shoebox-$VERSION.apk" \
-            --title "Shoebox $VERSION" --notes-file notes.md --latest
+            --title "Shoebox $VERSION" --notes-file notes.md $KIND

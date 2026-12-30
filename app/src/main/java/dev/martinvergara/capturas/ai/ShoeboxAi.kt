@@ -62,7 +62,7 @@ object ShoeboxAi {
         val files = ArrayList<File>()
         val open = ArrayList<ParcelFileDescriptor>()
         fun file(write: (File) -> Unit): ParcelFileDescriptor {
-            val f = File.createTempFile("ai", null, context.cacheDir).also(files::add)
+            val f = File.createTempFile("ask", null, context.cacheDir).also(files::add)
             write(f)
             return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).also(open::add)
         }
@@ -79,7 +79,7 @@ object ShoeboxAi {
             open.forEach { runCatching { it.close() } }
             files.forEach { it.delete() }
         }
-    }.getOrNull()
+    }.onFailure { if (BuildConfig.DEBUG) android.util.Log.w("ShoeboxAi", it) }.getOrNull()
 
     /** Whether a screenshot may leave at all. */
     fun allowed(shot: Screenshot, settings: AppSettings): Boolean =
