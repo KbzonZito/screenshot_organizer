@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-29
+
 - Colecciones: junta las capturas de un viaje, una compra o un proyecto. Una captura puede estar en varias.
 - Unir: varias capturas hechas al ir bajando quedan en una sola imagen larga, sin repetir lo que se cruza.
 - Recortar y tapar antes de compartir: quita las barras del teléfono y tapa tarjetas, claves, correos y teléfonos en una copia. La original no cambia.

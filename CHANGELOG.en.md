@@ -4,6 +4,8 @@ English version of [CHANGELOG.md](CHANGELOG.md): keep both with the same version
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-29
+
 - Collections: put together the screenshots of a trip, a purchase or a project. One screenshot can be in several.
 - Join: screenshots taken while scrolling become one long image, without repeating what overlaps.
 - Crop and cover before sharing: removes the phone's bars and covers cards, passwords, emails and phone numbers in a copy. The original doesn't change.
