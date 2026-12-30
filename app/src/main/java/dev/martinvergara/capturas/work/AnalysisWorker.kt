@@ -2,11 +2,13 @@ package dev.martinvergara.capturas.work
 
 import android.content.Context
 import androidx.room.withTransaction
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.WorkRequest
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.martinvergara.capturas.Graph
@@ -146,6 +148,8 @@ internal fun Jobs.enqueueAnalysis(context: Context, fresh: List<Long>, onlyCharg
 internal fun Jobs.analyzeBacklog(context: Context, onlyCharging: Boolean, policy: ExistingWorkPolicy) {
     val request = OneTimeWorkRequestBuilder<AnalysisWorker>()
         .setConstraints(Constraints.Builder().setRequiresCharging(onlyCharging).setRequiresBatteryNotLow(true).build())
+        // Being killed halfway counts as a failed try: without this, the wait doubles every time
+        .setBackoffCriteria(BackoffPolicy.LINEAR, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
         .build()
     WorkManager.getInstance(context).enqueueUniqueWork("analysis-backlog", policy, request)
 }

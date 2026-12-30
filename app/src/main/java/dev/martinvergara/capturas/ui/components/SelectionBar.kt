@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.UnfoldLess
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -160,10 +162,13 @@ fun RowScope.BoxAction(icon: ImageVector, label: Int, active: Boolean = false, o
         ) { Icon(icon, contentDescription = null, Modifier.padding(horizontal = 10.dp, vertical = 3.dp)) }
         Text(
             stringResource(label),
+            Modifier.padding(horizontal = 2.dp),
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
+            // With large system text, only as large as fits: "Tem…" says less than a smaller "Temporal"
+            autoSize = with(LocalDensity.current) { TextAutoSize.StepBased(9.dp.toSp(), minOf(MaterialTheme.typography.labelSmall.fontSize.toDp(), 13.dp).toSp(), 0.5.dp.toSp()) },
         )
     }
 }

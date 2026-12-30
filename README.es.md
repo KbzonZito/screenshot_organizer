@@ -15,9 +15,18 @@ Un lugar para tus capturas de pantalla. Shoebox lee cada captura nueva en tu tel
 - **Códigos QR y de barras**, enlaces, fechas, direcciones y teléfonos se vuelven botones: conectarte al Wi-Fi, crear el evento, abrir el mapa.
 - **Gastos** suma tus recibos por mes, con correcciones a mano y exportación a CSV.
 - **Enlaces**, **recordatorios** y un **cofre** que se abre con tu huella. El cofre esconde capturas dentro de Shoebox; no cifra los archivos.
+- **Colecciones** para un viaje, una compra o un proyecto, y **búsquedas guardadas** como separadores de la caja.
+- **Comparte con cuidado**: recorta las barras del teléfono y tapa tarjetas, claves, correos y teléfonos. La app los encuentra y tú revisas. Comparte una copia.
+- **Une** capturas hechas al ir bajando en una sola imagen larga.
+- **Envíos y cupones**: copia el número de seguimiento o el código, y recibe un aviso el día antes de que venza un cupón.
 - **Duplicados** y casi duplicados, lado a lado.
-- **Obsidian**: manda una captura con su texto y tu nota a tu bóveda.
+- **Obsidian**: manda una captura con su texto y tu nota a tu bóveda, con tu propio formato de nota, y un resumen semanal si lo quieres.
+- **Tablet**: la cuadrícula queda al lado de la captura abierta.
 - **Tu estilo**: el color de la caja, interior claro u oscuro, columnas, densidad, mano derecha o izquierda. Español e inglés.
+
+## Opcional: Shoebox AI
+
+[Shoebox AI](https://github.com/KbzonZito/shoebox_ai) es una app aparte que usa tu propia clave de la API de Claude para agregar títulos, resúmenes, traducción y respuestas sobre tus capturas. Es la única de las dos con acceso a internet. Sin ella, Shoebox funciona igual y sigue sin conexión. Si la instalas, tú eliges qué puede hacer, los números de tarjeta y las claves se tapan antes de enviar, y puedes leer todo lo que se envió.
 
 ## Instalar
 
